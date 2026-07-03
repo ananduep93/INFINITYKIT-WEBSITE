@@ -140,9 +140,24 @@ async function buildVisualPage(page: any, pageNum: number): Promise<any[]> {
   await page.render({ canvasContext: ctx, viewport }).promise;
 
   // Export as JPEG (smaller file than PNG for text documents)
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-  const res = await fetch(dataUrl);
-  const buffer = await res.arrayBuffer();
+  const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+    canvas.toBlob(
+      async (blob) => {
+        if (!blob) {
+          reject(new Error('Failed to convert canvas to blob'));
+          return;
+        }
+        try {
+          const buf = await blob.arrayBuffer();
+          resolve(buf);
+        } catch (e) {
+          reject(e);
+        }
+      },
+      'image/jpeg',
+      0.92
+    );
+  });
 
   // Display dimensions in EMU (English Metric Units — what docx uses internally)
   // 7.5 inches × 914400 EMU/inch = 6858000 EMU wide (fills page with 0.5in margins)
@@ -386,8 +401,23 @@ async function extractImages(page: any, pdfjsLib: any, pageHeight: number): Prom
     }
     if (!drawn) continue;
 
-    const res = await fetch(canvas.toDataURL('image/png'));
-    const buffer = await res.arrayBuffer();
+    const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+      canvas.toBlob(
+        async (blob) => {
+          if (!blob) {
+            reject(new Error('Failed to convert canvas to blob'));
+            return;
+          }
+          try {
+            const buf = await blob.arrayBuffer();
+            resolve(buf);
+          } catch (e) {
+            reject(e);
+          }
+        },
+        'image/png'
+      );
+    });
 
     images.push({
       type: 'image',

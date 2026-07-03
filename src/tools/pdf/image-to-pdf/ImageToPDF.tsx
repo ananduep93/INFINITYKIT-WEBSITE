@@ -127,9 +127,24 @@ export default function ImageToPDF() {
           const canvas2 = document.createElement('canvas');
           canvas2.width = imgW; canvas2.height = imgH;
           canvas2.getContext('2d')!.drawImage(img, 0, 0);
-          const dataUrl = canvas2.toDataURL('image/jpeg', 0.95);
-          const resp = await fetch(dataUrl);
-          const jpegBytes = await resp.arrayBuffer();
+          const jpegBytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+            canvas2.toBlob(
+              async (blob) => {
+                if (!blob) {
+                  reject(new Error('Failed to convert canvas to blob'));
+                  return;
+                }
+                try {
+                  const buffer = await blob.arrayBuffer();
+                  resolve(buffer);
+                } catch (e) {
+                  reject(e);
+                }
+              },
+              'image/jpeg',
+              0.95
+            );
+          });
           pdfImage = await pdfDoc.embedJpg(jpegBytes);
         }
 
