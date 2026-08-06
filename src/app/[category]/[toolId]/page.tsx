@@ -1,6 +1,6 @@
 import React from 'react';
 import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getToolById, tools, mapCategoryToPath } from '../../../config/tools';
 import ToolClient from './ToolClient';
 
@@ -24,13 +24,18 @@ export async function generateMetadata({ params }: ToolPageProps): Promise<Metad
   if (!tool) {
     return {
       title: 'Tool Not Found | InfinityKit',
-      description: 'The requested utility could not be found.'
+      description: 'The requested utility could not be found.',
+      robots: {
+        index: false,
+        follow: false
+      }
     };
   }
 
+  const correctCategory = mapCategoryToPath(tool.category);
   const title = tool.seoTitle || `${tool.name} | Free Client-Side Tool | InfinityKit`;
   const description = tool.seoDescription || `${tool.description} Use this lightweight, private, and 100% client-side web utility with absolute zero tracking.`;
-  const url = `https://infinitykit.online/${resolvedParams.category}/${resolvedParams.toolId}`;
+  const url = `https://infinitykit.online/${correctCategory}/${tool.id}`;
 
   return {
     title,
@@ -68,6 +73,11 @@ export default async function ToolPage({ params }: ToolPageProps) {
   
   if (!tool) {
     notFound();
+  }
+
+  const correctCategory = mapCategoryToPath(tool.category);
+  if (resolvedParams.category !== correctCategory) {
+    redirect(`/${correctCategory}/${tool.id}`);
   }
 
   // 1. Google SoftwareApplication JSON-LD Schema

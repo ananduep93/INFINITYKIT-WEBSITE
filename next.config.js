@@ -99,6 +99,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: '/:category/:toolId.html',
+        destination: '/:category/:toolId',
+        permanent: true,
+      },
+      {
         source: '/:toolId.html',
         destination: '/tools/:toolId',
         permanent: true,

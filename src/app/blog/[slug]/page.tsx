@@ -24,7 +24,11 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   if (!post) {
     return {
       title: 'Article Not Found | InfinityKit',
-      description: 'The requested blog article could not be found.'
+      description: 'The requested blog article could not be found.',
+      robots: {
+        index: false,
+        follow: false
+      }
     };
   }
 

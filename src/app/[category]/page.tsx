@@ -24,7 +24,11 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
   if (!category) {
     return {
       title: 'Category Not Found | InfinityKit',
-      description: 'The requested tool category could not be found.'
+      description: 'The requested tool category could not be found.',
+      robots: {
+        index: false,
+        follow: false
+      }
     };
   }
 
