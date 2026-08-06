@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Metadata } from 'next';
-import { Compass, Home, Search, ArrowRight } from 'lucide-react';
+import { Compass, Home, ArrowRight } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Page Not Found | InfinityKit',

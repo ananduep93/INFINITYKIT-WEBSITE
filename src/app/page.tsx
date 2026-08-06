@@ -4,9 +4,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Search, Heart, History, ArrowRight, Star, Sparkles, 
-  Zap, TrendingUp, HelpCircle, ChevronDown, MessageSquare, 
-  ChevronRight, ArrowUpRight, Shield, CheckCircle2
+  Search, Heart, History, ArrowRight, Star, 
+  Zap, TrendingUp, HelpCircle, ChevronDown, MessageSquare
 } from 'lucide-react';
 import { tools, categories, mapCategoryToPath } from '../config/tools';
 import { useSync } from '../hooks/useSync';

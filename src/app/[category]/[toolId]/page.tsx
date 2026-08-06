@@ -1,7 +1,7 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { getToolById, tools, mapCategoryToPath } from '../../../config/tools';
+import { getToolById, tools, categories, mapCategoryToPath } from '../../../config/tools';
 import ToolClient from './ToolClient';
 
 interface ToolPageProps {
@@ -110,7 +110,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
       {
         '@type': 'ListItem',
         'position': 2,
-        'name': resolvedParams.category.charAt(0).toUpperCase() + resolvedParams.category.slice(1),
+        'name': categories.find(c => mapCategoryToPath(c.id) === resolvedParams.category || c.id === tool.category)?.name || resolvedParams.category,
         'item': `https://infinitykit.online/${resolvedParams.category}`
       },
       {

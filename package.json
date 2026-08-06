@@ -15,7 +15,6 @@
     "@pdfsmaller/pdf-decrypt": "^1.0.1",
     "@pdfsmaller/pdf-encrypt": "^1.0.2",
     "@supabase/supabase-js": "^2.106.2",
-    "@types/fabric": "^5.3.11",
     "canvas-confetti": "^1.9.3",
     "docx": "^9.7.1",
     "fabric": "^7.4.0",
@@ -43,11 +42,12 @@
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.6.4",
+    "@types/fabric": "^5.3.11",
     "@types/fluent-ffmpeg": "^2.1.28",
     "@types/node": "^20.11.24",
     "@types/qrcode": "^1.5.6",
-    "@types/react": "^18.2.61",
-    "@types/react-dom": "^18.2.19",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
     "typescript": "^5.3.3"
   }
 }
