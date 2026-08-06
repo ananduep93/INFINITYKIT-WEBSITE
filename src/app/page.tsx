@@ -10,9 +10,7 @@ import {
 } from 'lucide-react';
 import { tools, categories, mapCategoryToPath } from '../config/tools';
 import { useSync } from '../hooks/useSync';
-import { db } from '../lib/firebase';
 import { supabase } from '../lib/supabase';
-import { collection, addDoc, getDocs, query, orderBy, serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
 
 export default function HomePage() {
   const { favorites, recentTools, toggleFavorite } = useSync();
@@ -36,13 +34,12 @@ export default function HomePage() {
     const fetchReviews = async () => {
       setLoadingReviews(true);
       try {
-        // 1. Try to fetch from Supabase (primary)
         const { data: sbData, error: sbError } = await supabase
           .from('reviews')
           .select('id, name, rating, message, created_at')
           .order('created_at', { ascending: false });
 
-        if (!sbError && sbData && sbData.length > 0) {
+        if (!sbError && sbData) {
           const list = sbData.map(item => ({
             id: String(item.id),
             name: item.name,
@@ -51,29 +48,7 @@ export default function HomePage() {
             timestamp: new Date(item.created_at)
           }));
           setReviews(list);
-          return;
         }
-
-        // 2. Fallback to Firestore (coexistence)
-        const q = query(collection(db, 'reviews'), orderBy('timestamp', 'desc'));
-        const querySnapshot = await getDocs(q);
-        const reviewList: any[] = [];
-        
-        for (const docSnap of querySnapshot.docs) {
-          const data = docSnap.data();
-          // Automatically purge seeded mock reviews from Firestore if found
-          if (data.name === "Anand H." || data.name === "Sarah L.") {
-            try {
-              await deleteDoc(doc(db, 'reviews', docSnap.id));
-            } catch (delErr) {
-              console.warn("Purging seeded review failed:", delErr);
-            }
-          } else {
-            reviewList.push({ id: docSnap.id, ...data });
-          }
-        }
-        
-        setReviews(reviewList);
       } catch (err) {
         console.error("Error fetching reviews:", err);
       } finally {
@@ -98,7 +73,7 @@ export default function HomePage() {
     try {
       let docId = 'rev_' + Date.now();
 
-      // 1. Save to Supabase (primary)
+      // Save to Supabase
       try {
         const { data, error } = await supabase
           .from('reviews')
@@ -114,22 +89,10 @@ export default function HomePage() {
         if (!error && data) {
           docId = String(data.id);
         } else if (error) {
-          console.warn('[Supabase backup Warning] Failed to post review to Supabase:', error.message);
+          throw error;
         }
       } catch (sbErr: any) {
-        console.warn('[Supabase backup Error] Failed to post review to Supabase:', sbErr.message || sbErr);
-      }
-
-      // 2. Save to Firebase (coexistence)
-      try {
-        await addDoc(collection(db, 'reviews'), {
-          name: reviewName.trim(),
-          rating: reviewRating,
-          message: reviewMessage.trim(),
-          timestamp: serverTimestamp()
-        });
-      } catch (fbErr: any) {
-        console.warn('[Firestore Sync Warning] Failed to post review to Firestore:', fbErr.message);
+        console.warn('Failed to post review to Supabase:', sbErr.message || sbErr);
       }
 
       const newReview = {

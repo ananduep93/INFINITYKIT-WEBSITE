@@ -96,7 +96,6 @@ export const categories: CategoryDefinition[] = [
   }
 ];
 
-
 export const tools: ToolDefinition[] = [
   {
     id: 'bmicalculator',
@@ -114,6 +113,7 @@ export const tools: ToolDefinition[] = [
       const w = Number(vals.weight);
       if (!h || !w) return null;
       const bmi = (w / (h * h)).toFixed(1);
+
       let cat = '';
       if (Number(bmi) < 18.5) cat = 'Underweight';
       else if (Number(bmi) < 25) cat = 'Healthy Weight';

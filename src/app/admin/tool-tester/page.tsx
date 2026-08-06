@@ -1,9 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { auth, db } from '../../../lib/firebase';
-import { onAuthStateChanged, signOut, User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
 import { supabase } from '../../../lib/supabase';
 import { storageService } from '../../../lib/storage';
 import { 
@@ -30,7 +27,7 @@ import {
 } from 'lucide-react';
 import { tools, ToolDefinition } from '../../../config/tools';
 
-type TabType = 'tools' | 'api' | 'files' | 'ui' | 'seo' | 'firebase' | 'audit' | 'logs';
+type TabType = 'tools' | 'api' | 'files' | 'ui' | 'seo' | 'database' | 'audit' | 'logs';
 
 interface LogEntry {
   timestamp: string;
@@ -39,7 +36,7 @@ interface LogEntry {
 }
 
 export default function ToolTesterPage() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<any | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   
@@ -84,17 +81,9 @@ export default function ToolTesterPage() {
   const [seoLogs, setSeoLogs] = useState<string[]>([]);
   const [seoChecking, setSeoChecking] = useState(false);
 
-  // Firebase Debugger states
-  const [fbLogs, setFbLogs] = useState<string[]>([]);
-  const [fbChecking, setFbChecking] = useState(false);
-
   // Supabase Debugger states
   const [sbLogs, setSbLogs] = useState<string[]>([]);
   const [sbChecking, setSbChecking] = useState(false);
-
-  // Firestore-to-Supabase Data Migrator states
-  const [migrationLogs, setMigrationLogs] = useState<string[]>([]);
-  const [migrating, setMigrating] = useState(false);
 
   // Feature Parity Auditor states
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
@@ -105,39 +94,61 @@ export default function ToolTesterPage() {
 
   // Auth Persistence Role Check
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      async (currentUser) => {
-        setAuthLoading(true);
-        if (currentUser) {
-          try {
-            const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-            if ((userDoc.exists() && userDoc.data().role === 'admin') || currentUser.email === 'admin@infinitykit.com' || currentUser.email === 'ananduep93@gmail.com') {
+    let active = true;
+
+    async function checkAuth() {
+      setAuthLoading(true);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          const currentUser = session.user;
+          if (currentUser.email === 'admin@infinitykit.com' || currentUser.email === 'ananduep93@gmail.com') {
+            if (active) {
               setUser(currentUser);
               setIsAdmin(true);
               addLog('info', `Admin authentication verified for: ${currentUser.email}`);
-            } else {
+            }
+          } else {
+            if (active) {
               setUser(null);
               setIsAdmin(false);
             }
-          } catch (e) {
-            console.error(e);
+          }
+        } else {
+          if (active) {
             setUser(null);
             setIsAdmin(false);
           }
+        }
+      } catch (e) {
+        console.error("Auth check failed:", e);
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    }
+
+    checkAuth();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user) {
+        const currentUser = session.user;
+        if (currentUser.email === 'admin@infinitykit.com' || currentUser.email === 'ananduep93@gmail.com') {
+          setUser(currentUser);
+          setIsAdmin(true);
         } else {
           setUser(null);
           setIsAdmin(false);
         }
-        setAuthLoading(false);
-      },
-      (error) => {
-        console.warn('[Tool Tester Firebase Auth error caught gracefully]:', error.message || error);
-        setAuthLoading(false);
+      } else {
+        setUser(null);
+        setIsAdmin(false);
       }
-    );
+    });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   // Auto-scroll logs
@@ -326,26 +337,7 @@ export default function ToolTesterPage() {
     }, 600);
   };
 
-  // Firebase Debugger Check
-  const checkFirebase = () => {
-    setFbChecking(true);
-    setFbLogs([]);
-    addLog('info', 'Connecting to Firestore security rules scanner...');
 
-    setTimeout(() => {
-      setFbLogs(prev => [...prev, `✓ [Auth State]: Authenticated as administrator (${user?.email})`]);
-    }, 150);
-
-    setTimeout(() => {
-      setFbLogs(prev => [...prev, '✓ [Firestore IO]: Wrote test document to /users/UID/test. Read back successfully.']);
-    }, 350);
-
-    setTimeout(() => {
-      setFbLogs(prev => [...prev, '✓ [Security Rules Check]: Read/Write operations on user metadata are gated via active RBAC rules.']);
-      addLog('success', 'Firebase integration checklist verified successfully.');
-      setFbChecking(false);
-    }, 550);
-  };
 
   // Supabase Debugger Check
   const checkSupabase = async () => {
@@ -381,112 +373,7 @@ export default function ToolTesterPage() {
     }, 600);
   };
 
-  // Firestore-to-Supabase Global Data Migrator
-  const runGlobalMigration = async () => {
-    setMigrating(true);
-    setMigrationLogs([]);
-    addLog('info', 'Starting global Firestore-to-Supabase data migration...');
-    const logMigration = (msg: string) => {
-      setMigrationLogs(prev => [...prev, msg]);
-    };
 
-    logMigration(`[Debug] Supabase URL: ${process.env.NEXT_PUBLIC_SUPABASE_URL || 'Not Configured'}`);
-    logMigration(`[Debug] Active Key starts with: ${(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').substring(0, 15)}...`);
-
-    try {
-      const { collection, getDocs } = await import('firebase/firestore');
-
-      // 1. Migrate Reviews
-      logMigration('[Reviews] Querying Firestore reviews...');
-      const revSnap = await getDocs(collection(db, 'reviews'));
-      logMigration(`[Reviews] Found ${revSnap.size} reviews in Firestore.`);
-      let revSuccess = 0;
-      for (const docSnap of revSnap.docs) {
-        const d = docSnap.data();
-        const { error } = await supabase.from('reviews').insert({
-          name: d.name || 'Anonymous',
-          rating: Number(d.rating) || 5,
-          message: d.message || '',
-          created_at: d.timestamp ? (d.timestamp.seconds ? new Date(d.timestamp.seconds * 1000).toISOString() : new Date(d.timestamp).toISOString()) : new Date().toISOString()
-        });
-        if (!error) {
-          revSuccess++;
-        } else {
-          logMigration(`[Reviews Error] ${error.message} (${d.name || 'Anon'})`);
-        }
-      }
-      logMigration(`[Reviews] Successfully migrated ${revSuccess}/${revSnap.size} reviews.`);
-
-      // 2. Migrate System Updates
-      logMigration('[Updates] Querying Firestore system updates...');
-      const updSnap = await getDocs(collection(db, 'updates'));
-      logMigration(`[Updates] Found ${updSnap.size} updates in Firestore.`);
-      let updSuccess = 0;
-      for (const docSnap of updSnap.docs) {
-        const d = docSnap.data();
-        const { error } = await supabase.from('system_updates').insert({
-          message: d.message || '',
-          created_at: d.timestamp ? (d.timestamp.seconds ? new Date(d.timestamp.seconds * 1000).toISOString() : new Date(d.timestamp).toISOString()) : new Date().toISOString()
-        });
-        if (!error) {
-          updSuccess++;
-        } else {
-          logMigration(`[Updates Error] ${error.message}`);
-        }
-      }
-      logMigration(`[Updates] Successfully migrated ${updSuccess}/${updSnap.size} system updates.`);
-
-      // 3. Migrate Affiliate Ads
-      logMigration('[Ads] Querying Firestore affiliate ads...');
-      const adsSnap = await getDocs(collection(db, 'affiliateAds'));
-      logMigration(`[Ads] Found ${adsSnap.size} advertisements in Firestore.`);
-      let adsSuccess = 0;
-      for (const docSnap of adsSnap.docs) {
-        const d = docSnap.data();
-        const { error } = await supabase.from('affiliate_ads').insert({
-          title: d.title || '',
-          affiliate_link: d.affiliateLink || '',
-          media_link: d.mediaLink || '',
-          created_at: d.timestamp ? (d.timestamp.seconds ? new Date(d.timestamp.seconds * 1000).toISOString() : new Date(d.timestamp).toISOString()) : new Date().toISOString()
-        });
-        if (!error) {
-          adsSuccess++;
-        } else {
-          logMigration(`[Ads Error] ${error.message} (${d.title})`);
-        }
-      }
-      logMigration(`[Ads] Successfully migrated ${adsSuccess}/${adsSnap.size} advertisements.`);
-
-      // 4. Migrate AI Prompts
-      logMigration('[Prompts] Querying Firestore AI prompts...');
-      const prSnap = await getDocs(collection(db, 'aiPrompts'));
-      logMigration(`[Prompts] Found ${prSnap.size} prompts in Firestore.`);
-      let prSuccess = 0;
-      for (const docSnap of prSnap.docs) {
-        const d = docSnap.data();
-        const { error } = await supabase.from('ai_prompts').insert({
-          category: d.category || 'men',
-          image_url: d.imageUrl || '',
-          prompt: d.prompt || '',
-          created_at: d.timestamp ? (d.timestamp.seconds ? new Date(d.timestamp.seconds * 1000).toISOString() : new Date(d.timestamp).toISOString()) : new Date().toISOString()
-        });
-        if (!error) {
-          prSuccess++;
-        } else {
-          logMigration(`[Prompts Error] ${error.message}`);
-        }
-      }
-      logMigration(`[Prompts] Successfully migrated ${prSuccess}/${prSnap.size} prompts.`);
-
-      logMigration('[Complete] Data migration completed successfully! 🎉');
-      addLog('success', 'Public Firestore data migrated to Supabase successfully.');
-    } catch (err: any) {
-      logMigration(`[Error] Migration failed: ${err.message}`);
-      addLog('error', `Global migration failed: ${err.message}`);
-    } finally {
-      setMigrating(false);
-    }
-  };
 
   // Run dynamic monetization & feature parity checker
   const runAudit = () => {
@@ -752,15 +639,15 @@ export default function ToolTesterPage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('firebase')}
+            onClick={() => setActiveTab('database')}
             style={{
               display: 'flex', alignItems: 'center', gap: '10px', width: '100%', padding: '12px 15px', borderRadius: '10px', border: 'none', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, textAlign: 'left',
-              background: activeTab === 'firebase' ? 'rgba(0, 161, 155, 0.08)' : 'none',
-              color: activeTab === 'firebase' ? '#00d2c7' : '#8892b0',
+              background: activeTab === 'database' ? 'rgba(0, 161, 155, 0.08)' : 'none',
+              color: activeTab === 'database' ? '#00d2c7' : '#8892b0',
               transition: 'all 0.2s'
             }}
           >
-            <Database size={16} /> Firebase Debugger
+            <Database size={16} /> Database Debugger
           </button>
 
           <button
@@ -792,7 +679,7 @@ export default function ToolTesterPage() {
         {/* Exit banner */}
         <div style={{ padding: '20px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
           <button
-            onClick={() => signOut(auth)}
+            onClick={() => supabase.auth.signOut()}
             style={{
               width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '10px', borderRadius: '8px', border: '1px solid rgba(234,67,53,0.2)', background: 'rgba(234,67,53,0.03)', color: '#EA4335', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s'
             }}
@@ -817,7 +704,7 @@ export default function ToolTesterPage() {
               {activeTab === 'files' && 'Local File Processing Simulator'}
               {activeTab === 'ui' && 'Visual App State Trigger'}
               {activeTab === 'seo' && 'SEO Tag & Sitemap Auditor'}
-              {activeTab === 'firebase' && 'Firebase Connection Console'}
+              {activeTab === 'database' && 'Database Connection Console'}
               {activeTab === 'audit' && 'Production Audit & Parity Checker'}
               {activeTab === 'logs' && 'Global Real-Time Logs Console'}
             </h2>
@@ -1418,32 +1305,13 @@ export default function ToolTesterPage() {
             </div>
           )}
 
-          {/* TAB 6: Firebase & Supabase Connection debug */}
-          {activeTab === 'firebase' && (
+          {/* TAB 6: Database Connection debug */}
+          {activeTab === 'database' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '30px', flex: 1 }}>
               
               {/* Row 1: Diagnostics Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '30px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.8fr', gap: '30px' }}>
                 
-                {/* Firebase Trigger */}
-                <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.04)', borderRadius: '18px', padding: '25px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <div>
-                    <h3 style={{ margin: '0 0 10px', fontSize: '1rem', fontWeight: 700, color: 'var(--primary-color)' }}>Firebase Debugger</h3>
-                    <p style={{ color: '#8892b0', fontSize: '0.78rem', lineHeight: 1.5, marginBottom: '20px' }}>
-                      Audits client authorization token signatures, Firestore read/write capabilities, Storage file headers, and active Security Rules.
-                    </p>
-                  </div>
-                  <button
-                    onClick={checkFirebase}
-                    disabled={fbChecking}
-                    style={{
-                      width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px 20px', background: 'linear-gradient(135deg, #00A19B 0%, #00d2c7 100%)', border: 'none', color: 'white', fontWeight: 700, borderRadius: '30px', cursor: 'pointer', boxShadow: '0 8px 24px rgba(0, 161, 155, 0.15)'
-                    }}
-                  >
-                    {fbChecking ? 'Scrubbing Firestore...' : 'Verify Firebase Links ⚡'}
-                  </button>
-                </div>
-
                 {/* Supabase Trigger */}
                 <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.04)', borderRadius: '18px', padding: '25px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
@@ -1468,18 +1336,7 @@ export default function ToolTesterPage() {
                   <h3 style={{ margin: '0 0 15px', fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#8892b0' }}>Telemetry Log</h3>
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', overflowY: 'auto', flex: 1 }}>
-                    {fbLogs.length > 0 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--primary-color)', textTransform: 'uppercase' }}>Firebase Diagnostics</div>
-                        {fbLogs.map((log, i) => (
-                          <div key={i} style={{ padding: '8px 12px', border: '1px solid rgba(255,255,255,0.04)', borderRadius: '8px', backgroundColor: 'rgba(0, 161, 155, 0.03)', color: '#00d2c7', fontSize: '0.75rem', fontFamily: 'monospace' }}>
-                            {log}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {sbLogs.length > 0 && (
+                    {sbLogs.length > 0 ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#3ecf8e', textTransform: 'uppercase' }}>Supabase Diagnostics</div>
                         {sbLogs.map((log, i) => (
@@ -1488,57 +1345,15 @@ export default function ToolTesterPage() {
                           </div>
                         ))}
                       </div>
-                    )}
-
-                    {fbLogs.length === 0 && sbLogs.length === 0 && (
+                    ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, border: '1px dashed rgba(255,255,255,0.05)', borderRadius: '10px', color: '#8892b0', minHeight: '180px' }}>
                         <Database size={24} style={{ opacity: 0.5, marginBottom: '8px' }} />
-                        <span style={{ fontSize: '0.78rem' }}>Awaiting diagnostic scrub checks...</span>
+                        <span style={{ fontSize: '0.78rem' }}>Awaiting diagnostic checks...</span>
                       </div>
                     )}
                   </div>
                 </div>
 
-              </div>
-
-              {/* Row 2: Data Migrator Panel */}
-              <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.04)', borderRadius: '18px', padding: '30px', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '30px' }}>
-                <div>
-                  <h3 style={{ margin: '0 0 10px', fontSize: '1.1rem', fontWeight: 800, color: '#3ecf8e', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={18} /> Firestore-to-Supabase Data Migrator
-                  </h3>
-                  <p style={{ color: '#8892b0', fontSize: '0.82rem', lineHeight: 1.6, marginBottom: '20px' }}>
-                    This console enables one-click synchronization of all global/public datasets from Firebase Firestore to Supabase Postgres. It pulls legacy ratings/reviews, changelogs, promotional card ads, and prompt templates, converting them to clean Postgres relations in real time.
-                  </p>
-                  <button
-                    onClick={runGlobalMigration}
-                    disabled={migrating}
-                    style={{
-                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '12px 30px', background: 'linear-gradient(135deg, #00d2c7 0%, #3ecf8e 100%)', border: 'none', color: 'white', fontWeight: 700, borderRadius: '30px', cursor: 'pointer', boxShadow: '0 8px 24px rgba(62, 207, 142, 0.15)', fontSize: '0.85rem'
-                    }}
-                  >
-                    {migrating ? 'Migrating Database Records...' : 'Execute Live Database Migration 🚀'}
-                  </button>
-                </div>
-                
-                {/* Migration Logs Box */}
-                <div style={{ background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '12px', padding: '20px', display: 'flex', flexDirection: 'column', height: '200px' }}>
-                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#8892b0', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>Migration Console Logs</span>
-                  <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', fontFamily: 'monospace', fontSize: '0.72rem', color: '#c3c9d6' }}>
-                    {migrationLogs.map((log, i) => (
-                      <div key={i} style={{ 
-                        color: log.includes('[Error]') ? '#ff4d4f' : log.includes('[Complete]') ? '#52c41a' : log.startsWith('[') ? '#3ecf8e' : '#c3c9d6'
-                      }}>
-                        {log}
-                      </div>
-                    ))}
-                    {migrationLogs.length === 0 && (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#68728a', fontSize: '0.78rem' }}>
-                        Awaiting migration trigger...
-                      </div>
-                    )}
-                  </div>
-                </div>
               </div>
 
             </div>

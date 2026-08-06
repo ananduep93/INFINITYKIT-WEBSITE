@@ -1,8 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, orderBy, getDocs, Timestamp } from 'firebase/firestore';
-import { db } from '../../lib/firebase';
 import { supabase } from '../../lib/supabase';
 import { Sparkles, Calendar, Zap, AlertCircle } from 'lucide-react';
 import { ReusableLoading } from '../../components/ui/ReusableLoading';
@@ -21,13 +19,14 @@ export default function WhatsNewPage() {
   useEffect(() => {
     async function fetchUpdates() {
       try {
-        // 1. Try to fetch from Supabase (primary)
         const { data: sbData, error: sbError } = await supabase
           .from('system_updates')
           .select('id, message, created_at')
           .order('created_at', { ascending: false });
 
-        if (!sbError && sbData && sbData.length > 0) {
+        if (sbError) throw sbError;
+
+        if (sbData) {
           const list: UpdateItem[] = sbData.map(item => ({
             id: String(item.id),
             message: item.message,
@@ -35,36 +34,7 @@ export default function WhatsNewPage() {
           }));
           setUpdates(list);
           setError(null);
-          setLoading(false);
-          return;
         }
-
-        // 2. Fallback to Firestore (coexistence)
-        const q = query(collection(db, 'updates'), orderBy('timestamp', 'desc'));
-        const querySnapshot = await getDocs(q);
-
-        const list: UpdateItem[] = [];
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
-          // Safe date parsing in case Firestore timestamp is missing
-          let dateObj = new Date();
-          if (data.timestamp instanceof Timestamp) {
-            dateObj = data.timestamp.toDate();
-          } else if (data.timestamp && typeof data.timestamp.toDate === 'function') {
-            dateObj = data.timestamp.toDate();
-          } else if (data.timestamp) {
-            dateObj = new Date(data.timestamp);
-          }
-
-          list.push({
-            id: doc.id,
-            message: data.message || '',
-            timestamp: dateObj
-          });
-        });
-
-        setUpdates(list);
-        setError(null);
       } catch (err: any) {
         console.error("Error fetching updates: ", err);
         setError("Unable to retrieve updates. Please verify your connection and reload.");

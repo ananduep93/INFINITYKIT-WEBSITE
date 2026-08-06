@@ -1,21 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { auth, db, googleProvider } from '../../lib/firebase';
 import { supabase } from '../../lib/supabase';
-import { signInWithPopup, onAuthStateChanged, signOut, User, signInWithEmailAndPassword } from 'firebase/auth';
-import { 
-  collection, 
-  addDoc, 
-  getDocs, 
-  deleteDoc, 
-  doc, 
-  query, 
-  orderBy, 
-  serverTimestamp, 
-  getDoc,
-  limit
-} from 'firebase/firestore';
 import { 
   ShieldAlert, 
   LogOut, 
@@ -60,7 +46,7 @@ interface ReviewItem {
 }
 
 export default function AdminPage() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<any | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<'updates' | 'affiliates' | 'prompts' | 'reviews'>('updates');
@@ -92,306 +78,137 @@ export default function AdminPage() {
 
   // Check auth persistence and handle redirect results
   useEffect(() => {
-    const handleRedirect = async () => {
-      try {
-        const { getRedirectResult } = await import('firebase/auth');
-        const result = await getRedirectResult(auth);
-        if (result && result.user) {
-          const currentUser = result.user;
-          await saveUserProfile(currentUser);
-          const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-          if ((userDoc.exists() && userDoc.data().role === 'admin') || currentUser.email === 'admin@infinitykit.com' || currentUser.email === 'ananduep93@gmail.com') {
-            setUser(currentUser);
-            setIsAdmin(true);
-            fetchAdminData();
-          } else {
-            await signOut(auth);
-            alert("Access Denied: You do not possess administrator rights.");
-          }
-        }
-      } catch (e: any) {
-        console.error("Redirect auth failed:", e);
-        if (e.code === 'auth/unauthorized-domain') {
-          alert("🔒 Firebase Domain Unauthorized:\n\nYou must add '" + window.location.hostname + "' to your Firebase Console under 'Authentication' -> 'Settings' -> 'Authorized Domains'.\n\nGoogle OAuth will fail on custom domains until whitelisted in Firebase!");
-        } else {
-          alert(`Redirect sign in failed: ${e.message || e}`);
-        }
-      }
-    };
-    
-    handleRedirect();
+    let active = true;
 
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      async (currentUser) => {
-        setAuthLoading(true);
-        if (currentUser) {
-          try {
-            const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-            if (userDoc.exists() && userDoc.data().role === 'admin') {
-              setUser(currentUser);
+    async function checkAuth() {
+      setAuthLoading(true);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          const currentUser = session.user;
+          if (currentUser.email === 'admin@infinitykit.com' || currentUser.email === 'ananduep93@gmail.com') {
+            if (active) {
+              setUser(currentUser as any);
               setIsAdmin(true);
               fetchAdminData();
-            } else if (currentUser.email === 'admin@infinitykit.com' || currentUser.email === 'ananduep93@gmail.com') {
-              setUser(currentUser);
-              setIsAdmin(true);
-              fetchAdminData();
-            } else {
+            }
+          } else {
+            if (active) {
               setUser(null);
               setIsAdmin(false);
             }
-          } catch (e) {
-            console.error("Error verifying admin role:", e);
+          }
+        } else {
+          if (active) {
             setUser(null);
             setIsAdmin(false);
           }
+        }
+      } catch (e) {
+        console.error("Auth check failed:", e);
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    }
+
+    checkAuth();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user) {
+        const currentUser = session.user;
+        if (currentUser.email === 'admin@infinitykit.com' || currentUser.email === 'ananduep93@gmail.com') {
+          setUser(currentUser as any);
+          setIsAdmin(true);
+          fetchAdminData();
         } else {
           setUser(null);
           setIsAdmin(false);
         }
-        setAuthLoading(false);
-      },
-      (error) => {
-        console.warn('[Admin Firebase Auth error caught gracefully]:', error.message || error);
-        setAuthLoading(false);
+      } else {
+        setUser(null);
+        setIsAdmin(false);
       }
-    );
+    });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   // Fetch collections
   const fetchAdminData = async () => {
     try {
       // 1. Fetch updates
-      try {
-        const { data, error } = await supabase
-          .from('system_updates')
-          .select('id, message, created_at')
-          .order('created_at', { ascending: false })
-          .limit(15);
-        if (!error && data && data.length > 0) {
-          setUpdates(data.map(d => ({ id: String(d.id), message: d.message, timestamp: new Date(d.created_at) })));
-        } else {
-          // Fallback to Firestore
-          const uSnap = await getDocs(query(collection(db, 'updates'), orderBy('timestamp', 'desc'), limit(15)));
-          const uList: UpdateItem[] = [];
-          uSnap.forEach(d => {
-            uList.push({ id: d.id, message: d.data().message || '', timestamp: d.data().timestamp });
-          });
-          setUpdates(uList);
-        }
-      } catch (e) {
-        // Fallback to Firestore
-        const uSnap = await getDocs(query(collection(db, 'updates'), orderBy('timestamp', 'desc'), limit(15)));
-        const uList: UpdateItem[] = [];
-        uSnap.forEach(d => {
-          uList.push({ id: d.id, message: d.data().message || '', timestamp: d.data().timestamp });
-        });
-        setUpdates(uList);
+      const { data: updatesData, error: updatesError } = await supabase
+        .from('system_updates')
+        .select('id, message, created_at')
+        .order('created_at', { ascending: false })
+        .limit(15);
+      if (!updatesError && updatesData) {
+        setUpdates(updatesData.map(d => ({ id: String(d.id), message: d.message, timestamp: new Date(d.created_at) })));
       }
 
       // 2. Fetch affiliate ads
-      try {
-        const { data, error } = await supabase
-          .from('affiliate_ads')
-          .select('id, title, affiliate_link, media_link')
-          .limit(15);
-        if (!error && data && data.length > 0) {
-          setAffiliates(data.map(d => ({ 
-            id: String(d.id), 
-            title: d.title, 
-            affiliateLink: d.affiliate_link, 
-            mediaLink: d.media_link 
-          })));
-        } else {
-          // Fallback to Firestore
-          const aSnap = await getDocs(query(collection(db, 'affiliateAds'), limit(15)));
-          const aList: AffiliateItem[] = [];
-          aSnap.forEach(d => {
-            aList.push({ 
-              id: d.id, 
-              title: d.data().title || '', 
-              affiliateLink: d.data().affiliateLink || '',
-              mediaLink: d.data().mediaLink || ''
-            });
-          });
-          setAffiliates(aList);
-        }
-      } catch (e) {
-        // Fallback to Firestore
-        const aSnap = await getDocs(query(collection(db, 'affiliateAds'), limit(15)));
-        const aList: AffiliateItem[] = [];
-        aSnap.forEach(d => {
-          aList.push({ 
-            id: d.id, 
-            title: d.data().title || '', 
-            affiliateLink: d.data().affiliateLink || '',
-            mediaLink: d.data().mediaLink || ''
-          });
-        });
-        setAffiliates(aList);
+      const { data: affiliatesData, error: affiliatesError } = await supabase
+        .from('affiliate_ads')
+        .select('id, title, affiliate_link, media_link')
+        .limit(15);
+      if (!affiliatesError && affiliatesData) {
+        setAffiliates(affiliatesData.map(d => ({ 
+          id: String(d.id), 
+          title: d.title, 
+          affiliateLink: d.affiliate_link, 
+          mediaLink: d.media_link 
+        })));
       }
 
        // 3. Fetch AI Prompts
-      try {
-        const { data, error } = await supabase
-          .from('ai_prompts')
-          .select('id, category, image_url, prompt')
-          .limit(15);
-        if (!error && data && data.length > 0) {
-          setPromptItem(data.map(d => ({
-            id: String(d.id),
-            category: d.category as 'men' | 'women',
-            imageUrl: d.image_url,
-            prompt: d.prompt
-          })));
-        } else {
-          // Fallback to Firestore
-          const pSnap = await getDocs(query(collection(db, 'aiPrompts'), limit(15)));
-          const pList: PromptItem[] = [];
-          pSnap.forEach(d => {
-            pList.push({
-              id: d.id,
-              category: d.data().category || 'men',
-              imageUrl: d.data().imageUrl || '',
-              prompt: d.data().prompt || ''
-            });
-          });
-          setPromptItem(pList);
-        }
-      } catch (e) {
-        // Fallback to Firestore
-        const pSnap = await getDocs(query(collection(db, 'aiPrompts'), limit(15)));
-        const pList: PromptItem[] = [];
-        pSnap.forEach(d => {
-          pList.push({
-            id: d.id,
-            category: d.data().category || 'men',
-            imageUrl: d.data().imageUrl || '',
-            prompt: d.data().prompt || ''
-          });
-        });
-        setPromptItem(pList);
+      const { data: promptsData, error: promptsError } = await supabase
+        .from('ai_prompts')
+        .select('id, category, image_url, prompt')
+        .limit(15);
+      if (!promptsError && promptsData) {
+        setPromptItem(promptsData.map(d => ({
+          id: String(d.id),
+          category: d.category as 'men' | 'women',
+          imageUrl: d.image_url,
+          prompt: d.prompt
+        })));
       }
 
       // 4. Fetch Reviews
-      try {
-        const { data, error } = await supabase
-          .from('reviews')
-          .select('id, name, rating, message, created_at')
-          .order('created_at', { ascending: false })
-          .limit(50);
-        if (!error && data && data.length > 0) {
-          setReviews(data.map(d => ({
-            id: String(d.id),
-            name: d.name,
-            rating: d.rating,
-            message: d.message,
-            timestamp: new Date(d.created_at)
-          })));
-        } else {
-          // Fallback to Firestore
-          const rSnap = await getDocs(query(collection(db, 'reviews'), orderBy('timestamp', 'desc'), limit(50)));
-          const rList: ReviewItem[] = [];
-          rSnap.forEach(d => {
-            rList.push({
-              id: d.id,
-              name: d.data().name || '',
-              rating: d.data().rating || 5,
-              message: d.data().message || '',
-              timestamp: d.data().timestamp
-            });
-          });
-          setReviews(rList);
-        }
-      } catch (e) {
-        // Fallback to Firestore
-        const rSnap = await getDocs(query(collection(db, 'reviews'), orderBy('timestamp', 'desc'), limit(50)));
-        const rList: ReviewItem[] = [];
-        rSnap.forEach(d => {
-          rList.push({
-            id: d.id,
-            name: d.data().name || '',
-            rating: d.data().rating || 5,
-            message: d.data().message || '',
-            timestamp: d.data().timestamp
-          });
-        });
-        setReviews(rList);
+      const { data: reviewsData, error: reviewsError } = await supabase
+        .from('reviews')
+        .select('id, name, rating, message, created_at')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (!reviewsError && reviewsData) {
+        setReviews(reviewsData.map(d => ({
+          id: String(d.id),
+          name: d.name,
+          rating: d.rating,
+          message: d.message,
+          timestamp: new Date(d.created_at)
+        })));
       }
     } catch (err) {
       console.error("Admin data fetch exception: ", err);
     }
   };
 
-  const saveUserProfile = async (currentUser: User) => {
-    if (!currentUser) return;
-    try {
-      const userRef = doc(db, 'users', currentUser.uid);
-      const userSnap = await getDoc(userRef);
-
-      const profileData: any = {
-        uid: currentUser.uid,
-        email: currentUser.email,
-        displayName: currentUser.email === 'admin@infinitykit.com' ? 'Admin' : (currentUser.displayName || 'User'),
-        photoURL: currentUser.photoURL || '',
-        lastLogin: new Date().toISOString()
-      };
-
-      // Set admin role for whitelisted emails
-      if (currentUser.email === 'admin@infinitykit.com' || currentUser.email === 'ananduep93@gmail.com') {
-        profileData.role = 'admin';
-      } else if (!userSnap.exists()) {
-        profileData.role = 'user';
-      }
-
-      const { setDoc } = await import('firebase/firestore');
-      await setDoc(userRef, profileData, { merge: true });
-    } catch (error: any) {
-      console.warn('Error saving profile:', error.message);
-    }
-  };
-
   const handleGoogleLogin = async () => {
     try {
-      let result;
-      try {
-        result = await signInWithPopup(auth, googleProvider);
-      } catch (popupError: any) {
-        console.warn("Popup blocked or failed, trying redirect fallback...", popupError);
-        if (
-          popupError.code === 'auth/popup-blocked' ||
-          popupError.code === 'auth/popup-closed-by-user' ||
-          /Android|iPhone|iPad/i.test(navigator.userAgent)
-        ) {
-          const { signInWithRedirect } = await import('firebase/auth');
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        } else {
-          throw popupError;
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/admin` : undefined
         }
-      }
-
-      if (!result) return;
-      await saveUserProfile(result.user);
-      const userDoc = await getDoc(doc(db, 'users', result.user.uid));
-      
-      if ((userDoc.exists() && userDoc.data().role === 'admin') || result.user.email === 'admin@infinitykit.com' || result.user.email === 'ananduep93@gmail.com') {
-        setUser(result.user);
-        setIsAdmin(true);
-        fetchAdminData();
-      } else {
-        await signOut(auth);
-        alert("Access Denied: You do not possess administrator rights.");
-      }
+      });
+      if (error) throw error;
     } catch (e: any) {
-      console.error("Authentication failed:", e);
-      if (e.code === 'auth/unauthorized-domain') {
-        alert("🔒 Firebase Domain Unauthorized:\n\nYou must add 'infinitykit.online' and 'www.infinitykit.online' to your Firebase Console under 'Authentication' -> 'Settings' -> 'Authorized Domains'.\n\nGoogle OAuth will fail on custom domains until whitelisted in Firebase!");
-      } else {
-        alert(`Sign in failed: ${e.message || e}`);
-      }
+      console.error("Google Authentication failed:", e);
+      alert(`Sign in failed: ${e.message || e}`);
     }
   };
 
@@ -411,54 +228,51 @@ export default function AdminPage() {
     }
 
     try {
-      let result;
-      try {
-        result = await signInWithEmailAndPassword(auth, targetEmail, targetPassword);
-      } catch (err: any) {
-        if (isStaticAdmin && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential')) {
-          // If the static admin user account doesn't exist yet, automatically register it!
-          const { createUserWithEmailAndPassword } = await import('firebase/auth');
-          result = await createUserWithEmailAndPassword(auth, targetEmail, targetPassword);
+      let { data, error } = await supabase.auth.signInWithPassword({
+        email: targetEmail,
+        password: targetPassword
+      });
+
+      if (error) {
+        if (isStaticAdmin && (error.message.includes('Invalid login credentials') || error.message.includes('User not found'))) {
+          const signUpRes = await supabase.auth.signUp({
+            email: targetEmail,
+            password: targetPassword,
+            options: {
+              data: {
+                display_name: 'Admin'
+              }
+            }
+          });
+          if (signUpRes.error) throw signUpRes.error;
+          data = signUpRes.data;
         } else {
-          throw err;
+          throw error;
         }
       }
 
-      if (isStaticAdmin && !result.user.displayName) {
-        const { updateProfile } = await import('firebase/auth');
-        try {
-          await updateProfile(result.user, { displayName: 'Admin' });
-        } catch (e) {
-          console.warn("Could not set displayName on auth user:", e);
+      if (data?.user) {
+        const currentUser = data.user;
+        if (currentUser.email === 'admin@infinitykit.com' || currentUser.email === 'ananduep93@gmail.com') {
+          setUser(currentUser as any);
+          setIsAdmin(true);
+          triggerToast("Sign In Successful! Welcome back, Admin.");
+          fetchAdminData();
+        } else {
+          await supabase.auth.signOut();
+          setLoginError("Access Denied: You do not possess administrator rights.");
         }
-      }
-
-      await saveUserProfile(result.user);
-      const userDoc = await getDoc(doc(db, 'users', result.user.uid));
-      
-      if ((userDoc.exists() && userDoc.data().role === 'admin') || result.user.email === 'admin@infinitykit.com' || result.user.email === 'ananduep93@gmail.com') {
-        setUser(result.user);
-        setIsAdmin(true);
-        triggerToast("Sign In Successful! Welcome back, Admin.");
-        fetchAdminData();
-      } else {
-        await signOut(auth);
-        setLoginError("Access Denied: You do not possess administrator rights.");
       }
     } catch (err: any) {
       console.error("Credentials sign in failed:", err);
-      let errMsg = "Authentication credentials rejected.";
-      if (err.code === 'auth/user-not-found') errMsg = "Admin account not found.";
-      else if (err.code === 'auth/wrong-password') errMsg = "Incorrect password.";
-      else if (err.message) errMsg = err.message;
-      setLoginError(errMsg);
+      setLoginError(err.message || "Authentication credentials rejected.");
     } finally {
       setLoginLoading(false);
     }
   };
 
   const handleLogout = async () => {
-    await signOut(auth);
+    await supabase.auth.signOut();
     setUser(null);
     setIsAdmin(false);
   };
@@ -513,30 +327,20 @@ export default function AdminPage() {
 
     setActionLoading(true);
     try {
-      // 1. Post to Supabase (primary)
-      try {
-        const { error } = await supabase
-          .from('system_updates')
-          .insert({
-            message: updateMsg.trim(),
-            created_at: new Date().toISOString()
-          });
-        if (error) console.warn('[Supabase backup Warning] Failed to post update:', error.message);
-      } catch (sbErr: any) {
-        console.warn('[Supabase backup Error] Failed to post update:', sbErr.message || sbErr);
-      }
+      const { error } = await supabase
+        .from('system_updates')
+        .insert({
+          message: updateMsg.trim(),
+          created_at: new Date().toISOString()
+        });
+      if (error) throw error;
 
-      // 2. Post to Firestore (coexistence)
-      await addDoc(collection(db, 'updates'), {
-        message: updateMsg.trim(),
-        timestamp: serverTimestamp()
-      });
       setUpdateMsg('');
       triggerToast("Update posted successfully! ✨");
       fetchAdminData();
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Fail to add update. Check rules configuration.");
+      alert(err.message || "Failed to add update. Check credentials.");
     } finally {
       setActionLoading(false);
     }
@@ -548,36 +352,24 @@ export default function AdminPage() {
 
     setActionLoading(true);
     try {
-      // 1. Post to Supabase (primary)
-      try {
-        const { error } = await supabase
-          .from('affiliate_ads')
-          .insert({
-            title: productTitle.trim(),
-            affiliate_link: affiliateLink.trim(),
-            media_link: mediaLink.trim(),
-            created_at: new Date().toISOString()
-          });
-        if (error) console.warn('[Supabase backup Warning] Failed to add ad:', error.message);
-      } catch (sbErr: any) {
-        console.warn('[Supabase backup Error] Failed to add ad:', sbErr.message || sbErr);
-      }
+      const { error } = await supabase
+        .from('affiliate_ads')
+        .insert({
+          title: productTitle.trim(),
+          affiliate_link: affiliateLink.trim(),
+          media_link: mediaLink.trim(),
+          created_at: new Date().toISOString()
+        });
+      if (error) throw error;
 
-      // 2. Post to Firestore (coexistence)
-      await addDoc(collection(db, 'affiliateAds'), {
-        title: productTitle.trim(),
-        affiliateLink: affiliateLink.trim(),
-        mediaLink: mediaLink.trim(),
-        timestamp: serverTimestamp()
-      });
       setProductTitle('');
       setAffiliateLink('');
       setMediaLink('');
       triggerToast("Product advertisement added! 🎁");
       fetchAdminData();
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Error adding product. Check authorization.");
+      alert(err.message || "Error adding product. Check credentials.");
     } finally {
       setActionLoading(false);
     }
@@ -593,35 +385,23 @@ export default function AdminPage() {
     setActionLoading(true);
     try {
       const base64Image = await compressImage(selectedImage);
-      // 1. Post to Supabase (primary)
-      try {
-        const { error } = await supabase
-          .from('ai_prompts')
-          .insert({
-            category: promptCategory,
-            image_url: base64Image,
-            prompt: promptText.trim(),
-            created_at: new Date().toISOString()
-          });
-        if (error) console.warn('[Supabase backup Warning] Failed to upload prompt:', error.message);
-      } catch (sbErr: any) {
-        console.warn('[Supabase backup Error] Failed to upload prompt:', sbErr.message || sbErr);
-      }
+      const { error } = await supabase
+        .from('ai_prompts')
+        .insert({
+          category: promptCategory,
+          image_url: base64Image,
+          prompt: promptText.trim(),
+          created_at: new Date().toISOString()
+        });
+      if (error) throw error;
 
-      // 2. Post to Firestore (coexistence)
-      await addDoc(collection(db, 'aiPrompts'), {
-        category: promptCategory,
-        imageUrl: base64Image,
-        prompt: promptText.trim(),
-        timestamp: serverTimestamp()
-      });
       setPromptText('');
       setSelectedImage(null);
       triggerToast("AI Prompt card uploaded! 🎨");
       fetchAdminData();
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Error uploading AI prompt");
+      alert(err.message || "Error uploading AI prompt");
     } finally {
       setActionLoading(false);
     }
@@ -630,35 +410,28 @@ export default function AdminPage() {
   const handleDeleteItem = async (col: string, id: string) => {
     if (!confirm("Are you absolutely sure you want to delete this item?")) return;
     try {
-      // 1. Delete from Supabase (primary)
-      try {
-        let table = '';
-        if (col === 'updates') table = 'system_updates';
-        else if (col === 'affiliateAds') table = 'affiliate_ads';
-        else if (col === 'aiPrompts') table = 'ai_prompts';
-        else if (col === 'reviews') table = 'reviews';
+      let table = '';
+      if (col === 'updates') table = 'system_updates';
+      else if (col === 'affiliateAds') table = 'affiliate_ads';
+      else if (col === 'aiPrompts') table = 'ai_prompts';
+      else if (col === 'reviews') table = 'reviews';
 
-        if (table) {
-          const parsedId = Number(id);
-          if (!isNaN(parsedId)) {
-            const { error } = await supabase
-              .from(table)
-              .delete()
-              .eq('id', parsedId);
-            if (error) console.warn('[Supabase backup Warning] Failed to delete from table ' + table + ':', error.message);
-          }
+      if (table) {
+        const parsedId = Number(id);
+        if (!isNaN(parsedId)) {
+          const { error } = await supabase
+            .from(table)
+            .delete()
+            .eq('id', parsedId);
+          if (error) throw error;
         }
-      } catch (sbErr: any) {
-        console.warn('[Supabase backup Error] Failed to delete item from Supabase:', sbErr.message || sbErr);
       }
 
-      // 2. Delete from Firestore (coexistence)
-      await deleteDoc(doc(db, col, id));
       triggerToast("Deleted item from database.");
       fetchAdminData();
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Failed to delete. Check rules configuration.");
+      alert(err.message || "Failed to delete item.");
     }
   };
 
