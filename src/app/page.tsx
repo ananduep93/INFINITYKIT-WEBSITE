@@ -208,7 +208,7 @@ export default function HomePage() {
   };
 
   return (
-    <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '10px 24px 80px', fontFamily: "'Outfit', sans-serif", position: 'relative' }}>
+    <div className="home-container">
       
       {/* Dynamic Glowing Particle and Mesh Accents (Premium Visual Layer) */}
       <div style={{
@@ -275,87 +275,21 @@ export default function HomePage() {
         }}
       />
 
-      {/* 1. PREMIUM FUTURISTIC HERO SECTION */}
+      {/* 1. HERO SEARCH BAR */}
       <section style={{ 
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         textAlign: 'center',
-        padding: '90px 0 60px',
+        padding: '50px 0 40px',
         position: 'relative',
         zIndex: 1
       }}>
+        {/* AI-POWERED SEARCH HERO */}
         <motion.div
-          initial={{ opacity: 0, y: -15, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: "spring", stiffness: 100, damping: 15 }}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'var(--glass-bg)',
-            border: '1px solid rgba(0, 161, 155, 0.18)',
-            boxShadow: '0 8px 30px rgba(0, 161, 155, 0.05)',
-            padding: '8px 20px',
-            borderRadius: '50px',
-            fontSize: '0.8rem',
-            fontWeight: 800,
-            color: 'var(--primary-color)',
-            marginBottom: '28px',
-            letterSpacing: '1px',
-            textTransform: 'uppercase',
-            backdropFilter: 'blur(12px)'
-          }}
-        >
-          <Sparkles size={14} fill="var(--primary-color)" /> Introducing InfinityKit 2.0 — Browser-Native AI Suite
-        </motion.div>
-
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          style={{
-            fontSize: 'calc(2.5rem + 2.5vw)',
-            fontWeight: 900,
-            lineHeight: 1.05,
-            letterSpacing: '-2.5px',
-            marginBottom: '22px',
-            color: 'var(--text-color)',
-            maxWidth: '900px'
-          }}
-        >
-          The Secure, Local-First{' '}
-          <span style={{
-            background: 'linear-gradient(135deg, var(--primary-color) 0%, #00F5D4 45%, var(--accent-purple) 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            display: 'inline-block'
-          }}>
-            Utility Ecosystem
-          </span>
-        </motion.h1>
-
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          style={{
-            fontSize: '1.2rem',
-            color: 'var(--text-secondary)',
-            marginBottom: '44px',
-            lineHeight: 1.65,
-            maxWidth: '720px',
-            opacity: 0.95
-          }}
-        >
-          Access over 80+ secure, developer-grade digital tools that execute 100% client-side. Zero server uploads. Absolute database privacy. Ultimate computing speed.
-        </motion.p>
-
-        {/* 2. AI-POWERED SEARCH HERO */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           style={{ width: '100%', maxWidth: '660px', position: 'relative' }}
         >
           <motion.div
@@ -651,73 +585,7 @@ export default function HomePage() {
 
 
 
-      {/* 8. FEATURED CREATOR ECOSYSTEM */}
-      {!searchQuery && (
-        <section style={{ marginBottom: '75px' }}>
-          <div style={{ marginBottom: '30px' }}>
-            <h2 style={{ fontSize: '1.6rem', fontWeight: 900, marginBottom: '8px', letterSpacing: '-0.5px' }}>
-              Premium Workspace Utilities
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-              Explore advanced interactive soundscapes and self-destruct security modules designed for high-density focus.
-            </p>
-          </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
-            <motion.div 
-              whileHover={{ y: -6, borderColor: 'rgba(0, 161, 155, 0.2)', boxShadow: 'var(--hover-neon)' }}
-              className="glass-panel" 
-              style={{ 
-                margin: 0, 
-                padding: '35px', 
-                display: 'flex', 
-                flexDirection: 'column', 
-                justifyContent: 'space-between', 
-                minHeight: '230px',
-                border: '1px solid var(--glass-border)',
-                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
-              }}
-            >
-              <div>
-                <span style={{ fontSize: '2.2rem', display: 'block', marginBottom: '12px' }}>🎧</span>
-                <h3 style={{ fontWeight: 800, fontSize: '1.15rem', marginBottom: '8px' }}>Focus Soundscape Player</h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.45, margin: 0 }}>
-                  Synthesize rain, oceans, or forest audio signals directly in your browser using the native HTML5 Web Audio API. 100% offline.
-                </p>
-              </div>
-              <Link href="/audio-tools/ambient-noise-player" style={{ textDecoration: 'none', color: 'var(--primary-color)', fontSize: '0.88rem', fontWeight: 800, marginTop: '24px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                Open Player <ArrowUpRight size={14} />
-              </Link>
-            </motion.div>
-
-            <motion.div 
-              whileHover={{ y: -6, borderColor: 'rgba(0, 161, 155, 0.2)', boxShadow: 'var(--hover-neon)' }}
-              className="glass-panel" 
-              style={{ 
-                margin: 0, 
-                padding: '35px', 
-                display: 'flex', 
-                flexDirection: 'column', 
-                justifyContent: 'space-between', 
-                minHeight: '230px',
-                border: '1px solid var(--glass-border)',
-                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
-              }}
-            >
-              <div>
-                <span style={{ fontSize: '2.2rem', display: 'block', marginBottom: '12px' }}>🔏</span>
-                <h3 style={{ fontWeight: 800, fontSize: '1.15rem', marginBottom: '8px' }}>Self-Destruct Notes</h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.45, margin: 0 }}>
-                  Write confidential notes that disintegrate automatically after a timer expires or upon reading once. Shredded client-side.
-                </p>
-              </div>
-              <Link href="/utility/note-shredder" style={{ textDecoration: 'none', color: 'var(--primary-color)', fontSize: '0.88rem', fontWeight: 800, marginTop: '24px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                Open Shredder <ArrowUpRight size={14} />
-              </Link>
-            </motion.div>
-          </div>
-        </section>
-      )}
 
       {/* 9. RECENTLY USED LAUNCHPAD */}
       {recentTools.length > 0 && !searchQuery && (
@@ -752,32 +620,7 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* 10. STATS & TRUST INDICATORS */}
-      {!searchQuery && (
-        <section className="glass-panel" style={{ 
-          margin: '0 0 75px 0', 
-          padding: '44px', 
-          display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
-          gap: '30px', 
-          textAlign: 'center',
-          border: '1px solid var(--glass-border)',
-          background: 'linear-gradient(135deg, rgba(255,255,255,0.01) 0%, rgba(0, 161, 155, 0.02) 100%)'
-        }}>
-          <div>
-            <div style={{ fontSize: '2.8rem', fontWeight: 900, color: 'var(--primary-color)', fontFamily: "'Outfit', sans-serif", letterSpacing: '-1px' }}>100%</div>
-            <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: '6px', fontWeight: 600 }}>Client-Side Sandbox</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '2.8rem', fontWeight: 900, color: 'var(--accent-purple)', fontFamily: "'Outfit', sans-serif", letterSpacing: '-1px' }}>80+</div>
-            <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: '6px', fontWeight: 600 }}>Developer Utilities</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '2.8rem', fontWeight: 900, color: 'var(--text-color)', fontFamily: "'Outfit', sans-serif", letterSpacing: '-1px' }}>{stats.conversions.toLocaleString()}</div>
-            <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: '6px', fontWeight: 600 }}>Conversions Completed</div>
-          </div>
-        </section>
-      )}
+
 
       {/* 11. LOVED BY BUILDERS TESTIMONIALS */}
       {!searchQuery && (
@@ -1109,51 +952,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 13. PREMIUM CTA CALLOUT */}
-      {!searchQuery && (
-        <motion.section 
-          whileHover={{ borderColor: 'rgba(0, 161, 155, 0.25)', boxShadow: 'var(--hover-neon)' }}
-          transition={{ duration: 0.4 }}
-          className="glass-panel" 
-          style={{
-            margin: '0 0 20px 0',
-            padding: '55px 45px',
-            borderRadius: '30px',
-            background: 'linear-gradient(135deg, rgba(0, 161, 155, 0.06) 0%, rgba(124, 58, 237, 0.05) 100%)',
-            border: '1px solid rgba(0, 161, 155, 0.18)',
-            textAlign: 'center',
-            backdropFilter: 'blur(20px)',
-            transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)'
-          }}
-        >
-          <h2 style={{ fontSize: '1.8rem', fontWeight: 900, marginBottom: '12px', letterSpacing: '-0.5px' }}>
-            Elevate Your Digital Workflows
-          </h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.98rem', marginBottom: '32px', maxWidth: '640px', margin: '0 auto 32px', lineHeight: 1.6, opacity: 0.95 }}>
-            Unlock continuous database backups, secure sharing parameters, and customized ambient workspaces. 100% free and client-side.
-          </p>
-          <Link href="/dashboard" style={{ textDecoration: 'none' }}>
-            <motion.button 
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              className="btn" 
-              style={{ 
-                background: 'var(--primary-gradient)', 
-                color: 'white', 
-                padding: '14px 34px', 
-                borderRadius: '30px', 
-                fontWeight: 700, 
-                fontSize: '0.92rem', 
-                cursor: 'pointer', 
-                border: 'none', 
-                boxShadow: '0 6px 20px rgba(0, 161, 155, 0.25)' 
-              }}
-            >
-              Open Productive Dashboard <ArrowRight size={14} />
-            </motion.button>
-          </Link>
-        </motion.section>
-      )}
+
 
     </div>
   );
