@@ -68,8 +68,21 @@ export const syncService = {
               .eq('tool_name', targetCol)
               .maybeSingle();
 
-            if (!error && sbData) {
-              localStorage.setItem(toolName, JSON.stringify(sbData.data));
+            if (!error && sbData && sbData.data) {
+              const strData = typeof sbData.data === 'string' ? sbData.data : JSON.stringify(sbData.data);
+              localStorage.setItem(toolName, strData);
+
+              // If fetching settings/theme, also update theme keys & DOM attribute
+              if (toolName === 'infinityKitSettings' && typeof sbData.data === 'object' && sbData.data.theme) {
+                localStorage.setItem('theme', sbData.data.theme);
+                localStorage.setItem('infinityKit_theme', sbData.data.theme);
+                document.documentElement.setAttribute('data-theme', sbData.data.theme);
+              } else if (toolName === 'theme' && typeof sbData.data === 'string') {
+                localStorage.setItem('theme', sbData.data);
+                localStorage.setItem('infinityKit_theme', sbData.data);
+                document.documentElement.setAttribute('data-theme', sbData.data);
+              }
+
               return sbData.data;
             }
           }
@@ -83,19 +96,28 @@ export const syncService = {
     return localData ? JSON.parse(localData) : null;
   },
 
-  async saveData(toolName: string, data: any): Promise<void> {
+  async saveData(toolName: string, data: any, silent = false): Promise<void> {
     if (typeof window === 'undefined') return;
     const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
 
     // Store locally first
-    localStorage.setItem(toolName, JSON.stringify(data));
+    const strData = typeof data === 'string' ? data : JSON.stringify(data);
+    localStorage.setItem(toolName, strData);
+
+    if (toolName === 'infinityKitSettings' && typeof data === 'object' && data.theme) {
+      localStorage.setItem('theme', data.theme);
+      localStorage.setItem('infinityKit_theme', data.theme);
+      document.documentElement.setAttribute('data-theme', data.theme);
+    } else if (toolName === 'theme' && typeof data === 'string') {
+      localStorage.setItem('theme', data);
+      localStorage.setItem('infinityKit_theme', data);
+      document.documentElement.setAttribute('data-theme', data);
+    }
 
     if (isLoggedIn) {
-      if (debounceTimers[toolName]) {
-        clearTimeout(debounceTimers[toolName]);
-      }
+      const immediateSync = toolName === 'infinityKitSettings' || toolName === 'theme' || toolName === 'settings';
 
-      debounceTimers[toolName] = setTimeout(async () => {
+      const doCloudSync = async () => {
         const targetCol = PATH_MAP[toolName] || toolName;
         try {
           const sbUserId = await getSupabaseUserId();
@@ -118,8 +140,17 @@ export const syncService = {
         } catch (error) {
           console.error(`Error syncing ${toolName} to cloud:`, error);
         }
-      }, DEBOUNCE_DELAY);
-    } else {
+      };
+
+      if (immediateSync) {
+        await doCloudSync();
+      } else {
+        if (debounceTimers[toolName]) {
+          clearTimeout(debounceTimers[toolName]);
+        }
+        debounceTimers[toolName] = setTimeout(doCloudSync, DEBOUNCE_DELAY);
+      }
+    } else if (!silent && toolName !== 'infinityKitSettings' && toolName !== 'theme' && toolName !== 'settings') {
       window.dispatchEvent(new CustomEvent('showSignInPrompt', {
         detail: {
           title: 'Cloud Sync Disabled',
@@ -167,13 +198,20 @@ export const syncService = {
           .select('tool_id')
           .eq('user_id', sbUserId);
           
-        if (!error && data) {
-          return data.map(item => item.tool_id);
+        if (!error && data && data.length > 0) {
+          const favList = data.map(item => item.tool_id);
+          localStorage.setItem('favorites', JSON.stringify(favList));
+          return favList;
         }
       }
-      return [];
     } catch (error) {
       console.error('Error fetching favorites:', error);
+    }
+
+    try {
+      const localFavs = localStorage.getItem('favorites');
+      return localFavs ? JSON.parse(localFavs) : [];
+    } catch (e) {
       return [];
     }
   },

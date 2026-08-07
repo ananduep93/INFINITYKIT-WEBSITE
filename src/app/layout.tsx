@@ -83,6 +83,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('theme')||localStorage.getItem('infinityKit_theme');if(!t){var s=localStorage.getItem('infinityKitSettings');if(s)t=JSON.parse(s).theme;}if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`
+          }}
+        />
         <link rel="shortcut icon" href="/icon-192.png" type="image/png" />
         {/* DNS prefetch for Firebase (used in whatsnew/auth) */}
         <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
