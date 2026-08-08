@@ -242,6 +242,8 @@ export const ThreeBackground: React.FC = () => {
           width: '100%',
           height: '100%',
           willChange: 'transform',
+          transform: 'translateZ(0)',
+          backfaceVisibility: 'hidden',
         }}
       >
         {/* Orb 1: Teal/Cyan */}

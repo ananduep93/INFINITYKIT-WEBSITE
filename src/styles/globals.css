@@ -45,9 +45,15 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
 html, body {
   overflow-x: hidden;
   width: 100%;
+  -webkit-overflow-scrolling: touch;
 }
 
 body {
@@ -55,10 +61,9 @@ body {
   font-size: 16px;
   line-height: 1.6;
   background: var(--bg-gradient);
-  background-attachment: fixed;
   min-height: 100vh;
   color: var(--text-color);
-  transition: var(--transition-smooth);
+  transition: background-color 0.3s ease, color 0.3s ease;
   display: flex;
   flex-direction: column;
 }
@@ -76,6 +81,8 @@ body::before {
   background-size: 32px 32px;
   background-image: 
     radial-gradient(var(--grid-color) 1px, transparent 1px);
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 /* Ambient Radial Light Sweeps */
@@ -89,6 +96,8 @@ body::after {
   z-index: -2;
   pointer-events: none;
   background: var(--hero-glow);
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 main {
@@ -104,13 +113,16 @@ main {
   padding: 35px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-radius: var(--card-radius);
   box-shadow: var(--neon-shadow);
-  transition: var(--transition-smooth);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease;
   position: relative;
   overflow: hidden;
+  transform: translateZ(0);
+  will-change: transform;
+  contain: layout style;
 }
 
 .glass-panel:hover {
@@ -130,13 +142,13 @@ main {
 .category-card {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(15px);
-  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-radius: var(--card-radius);
   padding: 28px 24px;
   text-align: left;
   cursor: pointer;
-  transition: var(--transition-smooth);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.01);
   display: flex;
   flex-direction: column;
@@ -144,6 +156,9 @@ main {
   min-height: 200px;
   position: relative;
   overflow: hidden;
+  transform: translateZ(0);
+  will-change: transform;
+  contain: layout style;
 }
 
 /* Cybernetic Glowing Ring behind cards */
@@ -222,7 +237,7 @@ main {
   width: 100%;
   box-sizing: border-box;
   cursor: pointer;
-  transition: var(--transition-smooth);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -230,6 +245,9 @@ main {
   overflow: hidden;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  transform: translateZ(0);
+  will-change: transform;
+  contain: layout style;
 }
 
 /* Card sweeping flash reflective highlight on hover */
@@ -441,8 +459,12 @@ main {
   border-radius: 16px;
   padding: 24px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.01);
-  transition: var(--transition-smooth);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transform: translateZ(0);
+  will-change: transform;
+  contain: layout style;
 }
 
 .info-card:hover {
