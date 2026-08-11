@@ -1,6 +1,6 @@
 import React from 'react';
 import { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { getToolById, tools, categories, mapCategoryToPath } from '../../../config/tools';
 import ToolClient from './ToolClient';
 
@@ -77,7 +77,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
 
   const correctCategory = mapCategoryToPath(tool.category);
   if (resolvedParams.category !== correctCategory) {
-    redirect(`/${correctCategory}/${tool.id}`);
+    permanentRedirect(`/${correctCategory}/${tool.id}`);
   }
 
   // 1. Google SoftwareApplication JSON-LD Schema

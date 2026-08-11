@@ -14,11 +14,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/terms-conditions',
     '/cookie-policy',
     '/disclaimer',
-    '/whatsnew',
     '/blog',
-    '/tools',
-    '/login',
-    '/signup'
+    '/tools'
   ].map(route => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),

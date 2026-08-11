@@ -98,6 +98,47 @@ const nextConfig = {
         destination: '/ai-tools',
         permanent: true,
       },
+      // Single-step 301 redirects for legacy category paths (prevents 2-step redirect loops)
+      {
+        source: '/utility/:path*',
+        destination: '/utility-tools/:path*',
+        permanent: true,
+      },
+      {
+        source: '/pdf/:path*',
+        destination: '/pdf-tools/:path*',
+        permanent: true,
+      },
+      {
+        source: '/image/:path*',
+        destination: '/image-tools/:path*',
+        permanent: true,
+      },
+      {
+        source: '/ai/:path*',
+        destination: '/ai-tools/:path*',
+        permanent: true,
+      },
+      {
+        source: '/student/:path*',
+        destination: '/student-tools/:path*',
+        permanent: true,
+      },
+      {
+        source: '/audio/:path*',
+        destination: '/audio-tools/:path*',
+        permanent: true,
+      },
+      {
+        source: '/survey/:path*',
+        destination: '/survey-builder/:path*',
+        permanent: true,
+      },
+      {
+        source: '/expense/:path*',
+        destination: '/expense-tracker/:path*',
+        permanent: true,
+      },
       {
         source: '/:category/:toolId.html',
         destination: '/:category/:toolId',
@@ -105,7 +146,7 @@ const nextConfig = {
       },
       {
         source: '/:toolId.html',
-        destination: '/tools/:toolId',
+        destination: '/tools',
         permanent: true,
       },
     ];
