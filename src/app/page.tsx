@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { tools, categories, mapCategoryToPath } from '../config/tools';
 import { useSync } from '../hooks/useSync';
-import { supabase } from '../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export default function HomePage() {
   const { favorites, recentTools, toggleFavorite } = useSync();
@@ -32,6 +32,10 @@ export default function HomePage() {
   useEffect(() => {
     const fetchReviews = async () => {
       setLoadingReviews(true);
+      if (!isSupabaseConfigured) {
+        setLoadingReviews(false);
+        return;
+      }
       try {
         const { data: sbData, error: sbError } = await supabase
           .from('reviews')

@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, isSupabaseConfigured } from './supabase';
 
 const DEBOUNCE_DELAY = 1000;
 const debounceTimers: Record<string, NodeJS.Timeout> = {};
@@ -43,6 +43,7 @@ async function getSupabaseUserId(): Promise<string | null> {
       } catch (e) {}
     }
   }
+  if (!isSupabaseConfigured) return null;
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.user?.id) return session.user.id;
@@ -55,7 +56,7 @@ export const syncService = {
     if (typeof window === 'undefined') return null;
     const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
 
-    if (isLoggedIn) {
+    if (isLoggedIn && isSupabaseConfigured) {
       try {
         if (forceCloud || !localStorage.getItem(toolName)) {
           const sbUserId = await getSupabaseUserId();
@@ -164,6 +165,7 @@ export const syncService = {
     if (typeof window === 'undefined') return;
 
     try {
+      if (!isSupabaseConfigured) return;
       const sbUserId = await getSupabaseUserId();
       if (!sbUserId) return;
 
@@ -190,22 +192,24 @@ export const syncService = {
   async getFavorites(): Promise<string[]> {
     if (typeof window === 'undefined') return [];
 
-    try {
-      const sbUserId = await getSupabaseUserId();
-      if (sbUserId) {
-        const { data, error } = await supabase
-          .from('user_favorites')
-          .select('tool_id')
-          .eq('user_id', sbUserId);
-          
-        if (!error && data && data.length > 0) {
-          const favList = data.map(item => item.tool_id);
-          localStorage.setItem('favorites', JSON.stringify(favList));
-          return favList;
+    if (isSupabaseConfigured) {
+      try {
+        const sbUserId = await getSupabaseUserId();
+        if (sbUserId) {
+          const { data, error } = await supabase
+            .from('user_favorites')
+            .select('tool_id')
+            .eq('user_id', sbUserId);
+            
+          if (!error && data && data.length > 0) {
+            const favList = data.map(item => item.tool_id);
+            localStorage.setItem('favorites', JSON.stringify(favList));
+            return favList;
+          }
         }
+      } catch (error) {
+        console.error('Error fetching favorites:', error);
       }
-    } catch (error) {
-      console.error('Error fetching favorites:', error);
     }
 
     try {
@@ -220,6 +224,7 @@ export const syncService = {
     if (typeof window === 'undefined') return;
 
     try {
+      if (!isSupabaseConfigured) return;
       const sbUserId = await getSupabaseUserId();
       if (sbUserId) {
         await supabase
@@ -236,7 +241,7 @@ export const syncService = {
   },
 
   async syncLocalToCloud(): Promise<void> {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !isSupabaseConfigured) return;
 
     console.log('Starting local -> cloud sync...');
     const sbUserId = await getSupabaseUserId();
@@ -281,7 +286,7 @@ export const syncService = {
   },
 
   async syncCloudToLocal(): Promise<void> {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !isSupabaseConfigured) return;
 
     console.log('Starting cloud -> local sync...');
     const sbUserId = await getSupabaseUserId();
