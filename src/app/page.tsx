@@ -467,14 +467,6 @@ export default function HomePage() {
       {/* 4. SMART CATEGORY BENTO EXPLORER */}
       {!searchQuery && (
         <section style={{ marginBottom: '75px' }}>
-          <div style={{ marginBottom: '30px' }}>
-            <h2 style={{ fontSize: '1.6rem', fontWeight: 900, marginBottom: '8px', letterSpacing: '-0.5px' }}>
-              Explore Specialized Utility Hubs
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-              Select a container to enter its private browser sandbox. Zero file retention.
-            </p>
-          </div>
 
           <motion.div 
             className="bento-grid"
