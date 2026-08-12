@@ -155,26 +155,6 @@ const nextConfig = {
   // ─── HTTP Headers (CDN Caching + Security) ────────────────────────────────
   async headers() {
     return [
-      // ── Immutable static assets (JS/CSS chunks with content hashes) ──────
-      {
-        source: '/_next/static/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
-      // ── Fonts self-hosted via next/font ───────────────────────────────────
-      {
-        source: '/_next/static/media/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
       // ── Public images & icons ─────────────────────────────────────────────
       {
         source: '/:path*.png',
