@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, isSupabaseConfigured } from './supabase';
 
 export interface UnifiedUser {
   uid: string;
@@ -20,6 +20,17 @@ export const authService = {
   async loginWithGoogle(): Promise<any> {
     try {
       console.log('[Supabase Auth] Starting Google OAuth Sign-In...');
+      if (!isSupabaseConfigured) {
+        console.warn('[Auth] Supabase URL unconfigured. Creating local mock Google session.');
+        const guestId = `google_user_${Math.random().toString(36).substring(2, 9)}`;
+        localStorage.setItem('isLoggedIn', 'true');
+        localStorage.setItem('userId', guestId);
+        if (typeof window !== 'undefined') {
+          window.location.href = '/dashboard?auth=login';
+        }
+        return { user: { id: guestId } };
+      }
+
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -152,31 +163,6 @@ export const authService = {
   },
 
   onAuthChange(callback: (user: UnifiedUser | null) => void) {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        localStorage.setItem('supabaseSession', JSON.stringify(session));
-        localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('userId', session.user.id);
-        callback(mapSupabaseUserToUnified(session.user));
-      } else {
-        const userId = localStorage.getItem('userId');
-        const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
-        if (isLoggedIn && userId && userId.startsWith('guest_')) {
-          // Keep guest user active
-          callback({
-            uid: userId,
-            email: null,
-            displayName: 'Guest User',
-            photoURL: '',
-            provider: 'supabase'
-          });
-        } else {
-          callback(null);
-        }
-      }
-    });
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       console.log(`[Supabase Auth Event]: ${event}`);
       if (session?.user) {
@@ -189,6 +175,20 @@ export const authService = {
         localStorage.removeItem('isLoggedIn');
         localStorage.removeItem('userId');
         callback(null);
+      } else {
+        const userId = localStorage.getItem('userId');
+        const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+        if (isLoggedIn && userId && userId.startsWith('guest_')) {
+          callback({
+            uid: userId,
+            email: null,
+            displayName: 'Guest User',
+            photoURL: '',
+            provider: 'supabase'
+          });
+        } else {
+          callback(null);
+        }
       }
     });
 

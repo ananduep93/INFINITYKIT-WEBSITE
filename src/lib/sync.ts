@@ -130,7 +130,7 @@ export const syncService = {
                 tool_name: targetCol,
                 data: data,
                 updated_at: new Date().toISOString()
-              });
+              }, { onConflict: 'user_id,tool_name' });
 
             if (sbError) {
               console.error(`[Supabase sync Error] Failed to save "${toolName}":`, sbError.message);
@@ -176,7 +176,7 @@ export const syncService = {
             user_id: sbUserId,
             tool_id: toolId,
             saved_at: new Date().toISOString()
-          });
+          }, { onConflict: 'user_id,tool_id' });
       } else {
         await supabase
           .from('user_favorites')
@@ -233,7 +233,7 @@ export const syncService = {
             user_id: sbUserId,
             tool_id: toolId,
             last_accessed: new Date().toISOString()
-          });
+          }, { onConflict: 'user_id,tool_id' });
       }
     } catch (error) {
       console.error('Error syncing history:', error);
@@ -272,7 +272,7 @@ export const syncService = {
               tool_name: targetCol,
               data: data,
               updated_at: new Date().toISOString()
-            });
+            }, { onConflict: 'user_id,tool_name' });
         } catch (e) {}
       }
     }
