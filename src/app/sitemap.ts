@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/terms-conditions',
     '/cookie-policy',
     '/disclaimer',
+    '/whatsnew',
     '/blog',
     '/tools'
   ].map(route => ({

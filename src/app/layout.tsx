@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: 'Access over 80+ secure, client-side digital tools for document conversion, visual editing, and advanced AI utilities. Engineered for ultimate client privacy and absolute zero server tracking.',
   metadataBase: new URL('https://infinitykit.online'),
   alternates: {
-    canonical: 'https://infinitykit.online'
+    canonical: './'
   },
   openGraph: {
     title: 'InfinityKit | Premium Free Online Tools Suite',
@@ -109,6 +109,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <ClientLayout>{children}</ClientLayout>
         </ThemeProvider>
+        <Script
+          id="google-adsense"
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8795968572402515"
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+        />
         <Script id="microsoft-clarity" strategy="afterInteractive">
           {`
             (function(c,l,a,r,i,t,y){

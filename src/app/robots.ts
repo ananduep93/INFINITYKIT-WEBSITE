@@ -16,6 +16,22 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
       {
+        userAgent: 'Mediapartners-Google',
+        allow: '/',
+      },
+      {
+        userAgent: 'Googlebot',
+        allow: '/',
+        disallow: [
+          '/admin',
+          '/admin/*',
+          '/dashboard',
+          '/dashboard/*',
+          '/api',
+          '/api/*',
+        ],
+      },
+      {
         userAgent: 'GPTBot',
         allow: '/',
       },
