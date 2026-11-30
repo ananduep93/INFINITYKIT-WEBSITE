@@ -157,7 +157,7 @@ export default function HomePage() {
 
   // Trending Tools (4 core premium utilities)
   const trendingTools = useMemo(() => {
-    const trendingIds = ['bmicalculator', 'todolist', 'qrcode', 'notes'];
+    const trendingIds = ['bmicalculator', 'todolist', 'qrcode-gen', 'notes'];
     return tools.filter(t => trendingIds.includes(t.id));
   }, []);
 

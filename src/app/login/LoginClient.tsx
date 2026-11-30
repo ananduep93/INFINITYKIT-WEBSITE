@@ -40,7 +40,6 @@ export default function LoginPage() {
     setError('');
     try {
       await loginWithGoogle();
-      router.push('/dashboard?auth=login');
     } catch (err: any) {
       setError(err.message || 'Failed to authenticate via Google.');
     }

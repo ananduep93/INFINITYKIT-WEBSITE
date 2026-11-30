@@ -48,5 +48,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.6
   }));
 
-  return [...staticPages, ...categoryPages, ...toolPages, ...blogPages];
+  // 5. Static SEO Landing pages (served cleanly via Next.js rewrites)
+  const landingPages = [
+    '/landing/best-free-tools-for-students',
+    '/landing/browser-based-productivity-tools',
+    '/landing/free-tools-for-creators-developers',
+    '/landing/privacy-focused-pdf-tools',
+    '/landing/smallpdf-alternative',
+    '/landing/tinywow-alternative'
+  ].map(route => ({
+    url: `${baseUrl}${route}`,
+    lastModified: new Date(),
+    changeFrequency: 'monthly' as const,
+    priority: 0.7
+  }));
+
+  return [...staticPages, ...categoryPages, ...toolPages, ...blogPages, ...landingPages];
 }

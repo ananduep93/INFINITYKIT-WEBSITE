@@ -369,7 +369,7 @@ export const fullBlogPosts: Record<string, FullBlogPost> = {
         type: 'cta',
         content: 'Ready to experience peak flow state? Try our customized, glassmorphism Pomodoro Focus Timer with ambient sounds.',
         ctaText: 'Launch Focus Timer ⏱️',
-        ctaLink: '/tools/focustimer'
+        ctaLink: '/utility-tools/timer'
       },
       {
         type: 'note',

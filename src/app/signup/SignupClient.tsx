@@ -41,7 +41,6 @@ export default function SignupPage() {
     setError('');
     try {
       await loginWithGoogle();
-      router.push('/dashboard?auth=signup');
     } catch (err: any) {
       setError(err.message || 'Failed to authenticate via Google.');
     }

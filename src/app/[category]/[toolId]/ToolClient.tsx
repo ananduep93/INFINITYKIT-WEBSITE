@@ -109,11 +109,11 @@ export default function ToolClient({ toolId }: ToolClientProps) {
           const { default: syncService } = await import('../../../lib/sync');
           let desc = 'Ran calculation';
           if (tool.id === 'bmicalculator' && res) {
-            desc = `Calculated BMI: ${res.bmi} (${res.category})`;
+            desc = `${res.mainValue} (${res.subValue})`;
           } else if (tool.id === 'equationsolver' && res) {
-            desc = `Solved Quadratic Equation: roots = ${res.root1}, ${res.root2}`;
+            desc = `Solved Quadratic Equation: ${res.mainValue}`;
           } else if (tool.id === 'passwordstrength' && res) {
-            desc = `Evaluated password: ${res.label} (${res.entropyBits} bits of entropy)`;
+            desc = `Evaluated password: ${res.mainValue}`;
           } else {
             const values = Object.values(formValues).filter(Boolean);
             desc = values.length > 0 ? `Calculated with inputs: ${values.join(', ')}` : 'Ran calculation';
@@ -130,7 +130,7 @@ export default function ToolClient({ toolId }: ToolClientProps) {
 
   // Custom component mapping
   const CustomComponent = tool.type === 'custom'
-    ? (tool.componentName ? (toolsRegistry[tool.componentName] || toolsRegistry[tool.id]) : toolsRegistry.LegacyToolBridge) || toolsRegistry.LegacyToolBridge
+    ? (tool.componentName ? toolsRegistry[tool.componentName] : undefined) || toolsRegistry[tool.id] || toolsRegistry.LegacyToolBridge
     : null;
 
   // AI Suggestions mapping
@@ -219,7 +219,7 @@ export default function ToolClient({ toolId }: ToolClientProps) {
             <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-color)', margin: 0, wordBreak: 'break-word' }}>
               {tool.name}
             </h1>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', marginTop: '4px', margin: '4px 0 0 0', wordBreak: 'break-word' }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '4px 0 0 0', wordBreak: 'break-word' }}>
               {tool.description}
             </p>
           </div>
@@ -447,55 +447,6 @@ export default function ToolClient({ toolId }: ToolClientProps) {
                 <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Failed to initialize tool. Configuration error.</p>
               </div>
             )}
-
-            {/* Usage Guide Accordion FAQs */}
-            {tool.faq && tool.faq.length > 0 && (
-              <div className="glass-panel" style={{ margin: 0, padding: '24px' }}>
-                <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: '1.05rem', fontWeight: 800, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-color)', marginTop: 0 }}>
-                  <HelpCircle size={18} color="var(--primary-color)" /> Frequently Asked Questions
-                </h3>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {tool.faq.map((item, index) => (
-                    <div
-                      key={index}
-                      style={{ 
-                        borderRadius: '10px',
-                        border: '1px solid var(--glass-border)',
-                        background: 'rgba(0,0,0,0.01)',
-                        overflow: 'hidden'
-                      }}
-                    >
-                      <button
-                        onClick={() => setActiveFaq(activeFaq === index ? null : index)}
-                        style={{
-                          width: '100%', padding: '14px 20px', background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 600, fontSize: '0.85rem', color: 'var(--text-color)'
-                        }}
-                        aria-expanded={activeFaq === index}
-                      >
-                        <span>{item.question}</span>
-                        <span style={{ 
-                          transform: activeFaq === index ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.3s ease', fontSize: '0.75rem', color: 'var(--primary-color)'
-                        }}>▼</span>
-                      </button>
-                      <div
-                        style={{
-                          maxHeight: activeFaq === index ? '200px' : '0px',
-                          padding: activeFaq === index ? '0 20px 14px' : '0 20px',
-                          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                          overflow: 'hidden',
-                          fontSize: '0.8rem',
-                          color: 'var(--text-secondary)',
-                          lineHeight: 1.5
-                        }}
-                      >
-                        {item.answer}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           {/* ==================== RIGHT COLUMN: Ecosystem Intelligence ==================== */}
@@ -541,18 +492,22 @@ export default function ToolClient({ toolId }: ToolClientProps) {
                   <History size={15} color="var(--primary-color)" /> Recently Visited
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {recentList.map((t) => (
-                    <Link 
-                      href={`/tools`} 
-                      key={t.id}
-                      style={{ textDecoration: 'none', color: 'inherit' }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                        <span style={{ color: 'var(--primary-color)' }}>➔</span>
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '220px' }}>{t.name}</span>
-                      </div>
-                    </Link>
-                  ))}
+                  {recentList.map((t) => {
+                    const matchedTool = getToolById(t.id);
+                    const href = matchedTool ? `/${mapCategoryToPath(matchedTool.category)}/${matchedTool.id}` : '/tools';
+                    return (
+                      <Link 
+                        href={href} 
+                        key={t.id}
+                        style={{ textDecoration: 'none', color: 'inherit' }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                          <span style={{ color: 'var(--primary-color)' }}>➔</span>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '220px' }}>{matchedTool ? matchedTool.name : t.name}</span>
+                        </div>
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
             )}

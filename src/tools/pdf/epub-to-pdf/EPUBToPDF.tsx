@@ -43,12 +43,14 @@ export default function EPUBToPDF() {
 
     let fullPlaintext = '';
 
+    const parser = new DOMParser();
+
     for (const path of xhtmlFiles) {
       const content = await zip.files[path].async('string');
-      // Simple parser to extract raw text content from html tags
-      const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = content;
-      const text = tempDiv.innerText || tempDiv.textContent || '';
+      // Parse in inert DOMParser document so embedded scripts/handlers never execute
+      const parsedDoc = parser.parseFromString(content, 'text/html');
+      parsedDoc.querySelectorAll('script, style').forEach((el) => el.remove());
+      const text = parsedDoc.body?.textContent || '';
       fullPlaintext += `\n\n--- Page Section ---\n\n` + text.trim();
     }
 

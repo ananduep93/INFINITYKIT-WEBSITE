@@ -18,7 +18,7 @@ export const PATH_MAP: Record<string, string> = {
   aiChats: 'aiChats',
   savedPasswords: 'passwords',
   passwords: 'passwords',
-  ik_vault_v1: 'passwords',
+  ik_vault_v1: 'ik_vault_v1',
   ik_vault_pin_hash: 'passwords_hash',
   infinitykit_daily_planner: 'dailyPlanner',
   dailyPlanner: 'dailyPlanner',
@@ -94,7 +94,12 @@ export const syncService = {
     }
 
     const localData = localStorage.getItem(toolName);
-    return localData ? JSON.parse(localData) : null;
+    if (!localData) return null;
+    try {
+      return JSON.parse(localData);
+    } catch {
+      return localData;
+    }
   },
 
   async saveData(toolName: string, data: any, silent = false): Promise<void> {

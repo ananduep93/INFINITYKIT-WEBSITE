@@ -13,7 +13,7 @@ function resolveFfmpegPath(): string | null {
   // If the path starts with \ROOT\ or /ROOT/, resolve it relative to cwd
   if (ffmpegStatic.startsWith('\\ROOT\\') || ffmpegStatic.startsWith('/ROOT/')) {
     const relativePart = ffmpegStatic.replace(/^[\\/]ROOT[\\/]/, '');
-    return path.resolve(process.cwd(), relativePart);
+    return path.resolve(/*turbopackIgnore: true*/ process.cwd(), relativePart);
   }
   return ffmpegStatic;
 }
@@ -36,17 +36,30 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
-    const targetFormat = formData.get('format') as string || 'mp3';
+    const rawFormat = ((formData.get('format') as string) || 'mp3').toLowerCase().trim();
+    const ALLOWED_FORMATS: Record<string, string> = {
+      mp3: 'audio/mpeg',
+      wav: 'audio/wav',
+      ogg: 'audio/ogg',
+      aac: 'audio/aac',
+      flac: 'audio/flac',
+      m4a: 'audio/mp4',
+      webm: 'audio/webm',
+    };
 
     if (!file) {
       return NextResponse.json({ error: 'File parameter is required' }, { status: 400 });
     }
+    if (!ALLOWED_FORMATS[rawFormat]) {
+      return NextResponse.json({ error: `Unsupported output format: ${rawFormat}` }, { status: 400 });
+    }
+    const targetFormat = rawFormat;
 
     console.log(`[Audio Convert API] Input file: ${file.name}, size: ${file.size} bytes, converting to: ${targetFormat}`);
 
     // Create unique temp paths
     const uniqueId = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-    const originalExt = file.name.split('.').pop() || 'tmp';
+    const originalExt = (path.basename(file.name).split('.').pop() || 'tmp').replace(/[^a-zA-Z0-9]/g, '') || 'tmp';
     tempInputPath = path.join(os.tmpdir(), `audio_in_${uniqueId}.${originalExt}`);
     tempOutputPath = path.join(os.tmpdir(), `audio_out_${uniqueId}.${targetFormat}`);
 
@@ -90,7 +103,7 @@ export async function POST(request: Request) {
 
     // Return the converted file buffer as standard audio response
     const headers = new Headers();
-    headers.set('Content-Type', 'audio/mpeg');
+    headers.set('Content-Type', ALLOWED_FORMATS[targetFormat] || 'application/octet-stream');
     headers.set('Content-Disposition', `attachment; filename="converted_${uniqueId}.${targetFormat}"`);
 
     return new Response(outputBuffer, {

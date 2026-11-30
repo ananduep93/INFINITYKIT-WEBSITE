@@ -11,6 +11,8 @@ interface ToolPageProps {
   }>;
 }
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return tools.map((t) => ({
     category: mapCategoryToPath(t.category),
@@ -85,6 +87,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     'name': tool.name,
+    'url': `https://infinitykit.online/${correctCategory}/${tool.id}`,
     'operatingSystem': 'All',
     'applicationCategory': 'UtilityApplication',
     'browserRequirements': 'Requires HTML5 compatible browser',

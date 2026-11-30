@@ -129,8 +129,9 @@ export async function POST(request: Request) {
 
 
 
-    // Save input video to a temp file
-    const tempInputPath = path.join(os.tmpdir(), `ai_in_${Date.now()}_${file.name}`);
+    // Save input video to a temp file using sanitized basename
+    const safeFileName = path.basename(file.name).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const tempInputPath = path.join(os.tmpdir(), `ai_in_${Date.now()}_${safeFileName}`);
     const inputBuffer = Buffer.from(await file.arrayBuffer());
     fs.writeFileSync(tempInputPath, inputBuffer);
 
@@ -169,9 +170,6 @@ export async function POST(request: Request) {
         }
       } else {
         console.log(`[Video AI API] Routing to Gemini for action: ${action}`);
-        // Build Gen AI model instance
-        const genAI = new GoogleGenerativeAI(geminiKey);
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
         let systemInstruction = '';
         let userPrompt = '';
@@ -196,6 +194,13 @@ Hello, welcome to Infinity Kit!
 Today we are editing videos.`;
           userPrompt = 'Generate subtitles in WebVTT format for this audio file.';
         }
+
+        // Build Gen AI model instance with systemInstruction
+        const genAI = new GoogleGenerativeAI(geminiKey);
+        const model = genAI.getGenerativeModel({
+          model: 'gemini-2.5-flash',
+          ...(systemInstruction ? { systemInstruction } : {})
+        });
 
         const response = await model.generateContent([
           {

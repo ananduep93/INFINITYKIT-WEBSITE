@@ -7,15 +7,9 @@ import '../styles/globals.css';
 
 export const metadata: Metadata = {
   manifest: '/manifest.json',
-  title: {
-    default: 'InfinityKit | Premium Free Online Tools Suite',
-    template: '%s | InfinityKit'
-  },
+  title: 'InfinityKit | Free Online Tools & Web Utilities Hub',
   description: 'Access over 80+ secure, client-side digital tools for document conversion, visual editing, and advanced AI utilities. Engineered for ultimate client privacy and absolute zero server tracking.',
   metadataBase: new URL('https://infinitykit.online'),
-  alternates: {
-    canonical: './'
-  },
   openGraph: {
     title: 'InfinityKit | Premium Free Online Tools Suite',
     description: 'Access over 80+ secure, client-side digital tools for document conversion, visual editing, and advanced AI utilities. Engineered for ultimate client privacy and absolute zero server tracking.',
@@ -58,7 +52,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     '@type': 'Organization',
     'name': 'InfinityKit',
     'url': 'https://infinitykit.online',
-    'logo': 'https://infinitykit.online/icon-512.png',
+    'logo': {
+      '@type': 'ImageObject',
+      'url': 'https://infinitykit.online/icon-512.png',
+      'width': 512,
+      'height': 512
+    },
     'sameAs': ['https://github.com/ananduep93/Infinity_Kit'],
     'contactPoint': {
       '@type': 'ContactPoint',

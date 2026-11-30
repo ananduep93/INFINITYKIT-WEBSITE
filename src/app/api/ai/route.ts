@@ -95,7 +95,7 @@ async function queryGemini(key: string, system: string, prompt: string): Promise
 
 // Gemini via REST API (alternative if SDK fails)
 async function queryGeminiRest(key: string, system: string, prompt: string): Promise<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
   const resp = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

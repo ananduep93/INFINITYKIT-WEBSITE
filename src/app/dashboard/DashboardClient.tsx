@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../hooks/useAuth';
 import { useSync } from '../../hooks/useSync';
@@ -27,6 +28,8 @@ export default function DashboardPage() {
     'slate-orb': 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
   };
 
+  const searchParams = useSearchParams();
+
   // Local states
   const [activeTab, setActiveTab] = useState<'overview' | 'bookmarks' | 'premium' | 'profile' | 'notifications'>('overview');
   const [profileName, setProfileName] = useState(user?.displayName || '');
@@ -50,16 +53,13 @@ export default function DashboardPage() {
     }
   };
 
-  // Sync URL query parameters with activeTab state
+  // Sync URL query parameters with activeTab state (reacts to soft Link navigations too)
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const tab = params.get('tab');
-      if (tab && tab !== activeTab && ['overview', 'bookmarks', 'premium', 'profile', 'notifications'].includes(tab)) {
-        setActiveTab(tab as any);
-      }
+    const tab = searchParams.get('tab');
+    if (tab && ['overview', 'bookmarks', 'premium', 'profile', 'notifications'].includes(tab)) {
+      setActiveTab(tab as any);
     }
-  }, [activeTab]);
+  }, [searchParams]);
 
   // Load user API key from localStorage and check for auth redirects
   useEffect(() => {
@@ -121,8 +121,8 @@ export default function DashboardPage() {
     }
   }, [user]);
 
-  // Mock Notifications list
-  const mockNotifications = [
+  // Notifications list in state so dynamic updates persist
+  const [mockNotifications, setMockNotifications] = useState([
     {
       id: 'notif-1',
       title: 'Real-time database storage active',
@@ -144,7 +144,7 @@ export default function DashboardPage() {
       time: '1 day ago',
       type: 'promo'
     }
-  ];
+  ]);
 
   // Cloud Activity History
   const { data: activityHistory, saveData: saveActivityHistory } = useSync('infinitykit_activity_history');
@@ -179,13 +179,13 @@ export default function DashboardPage() {
     });
     setIsSubscribed(true);
     // Add success notification
-    mockNotifications.unshift({
+    setMockNotifications(prev => [{
       id: `notif-${Date.now()}`,
       title: 'Premium Membership Activated!',
       desc: 'Welcome to Infinity Premium. Enjoy zero-latency tools, high-speed Edge execution, and premium support.',
       time: 'Just now',
       type: 'success'
-    });
+    }, ...prev]);
   };
 
   // Handle profile update

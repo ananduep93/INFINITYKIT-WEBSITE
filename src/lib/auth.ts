@@ -178,11 +178,11 @@ export const authService = {
       } else {
         const userId = localStorage.getItem('userId');
         const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
-        if (isLoggedIn && userId && userId.startsWith('guest_')) {
+        if (isLoggedIn && userId && (userId.startsWith('guest_') || userId.startsWith('google_user_'))) {
           callback({
             uid: userId,
             email: null,
-            displayName: 'Guest User',
+            displayName: userId.startsWith('google_user_') ? 'Google Guest' : 'Guest User',
             photoURL: '',
             provider: 'supabase'
           });

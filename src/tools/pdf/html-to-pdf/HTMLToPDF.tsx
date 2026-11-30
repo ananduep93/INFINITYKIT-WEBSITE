@@ -19,10 +19,10 @@ export default function HTMLToPDF() {
       throw new Error('Please upload an HTML file or enter HTML markup code.');
     }
 
-    // Parse plain text content from HTML tags for direct PDF compilation
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = htmlContent;
-    const plainText = tempDiv.innerText || tempDiv.textContent || '';
+    // Parse plain text safely using inert DOMParser (prevents XSS script/handler execution)
+    const parsedDoc = new DOMParser().parseFromString(htmlContent, 'text/html');
+    parsedDoc.querySelectorAll('script, style').forEach((el) => el.remove());
+    const plainText = parsedDoc.body?.textContent || '';
 
     if (!plainText.trim()) {
       throw new Error('No readable text contents found in HTML markup payload.');

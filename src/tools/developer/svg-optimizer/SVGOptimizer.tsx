@@ -309,9 +309,10 @@ export default function SVGOptimizer() {
                 border: '1px solid var(--glass-border)',
               }}>
                 {(previewTab === 'original' ? input : output) ? (
-                  <div
-                    dangerouslySetInnerHTML={{ __html: previewTab === 'original' ? input : output }}
-                    style={{ maxWidth: '120px', maxHeight: '120px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  <img
+                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(previewTab === 'original' ? input : output)}`}
+                    alt="SVG Preview"
+                    style={{ maxWidth: '120px', maxHeight: '120px', objectFit: 'contain' }}
                   />
                 ) : (
                   <span style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>

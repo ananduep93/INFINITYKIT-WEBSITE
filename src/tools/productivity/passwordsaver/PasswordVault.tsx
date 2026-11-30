@@ -12,19 +12,34 @@ interface VaultEntry {
   notes: string;
 }
 
-// Simple XOR "encryption" with PIN
+// UTF-8 safe XOR cipher with PIN
 function xorEncode(str: string, key: string): string {
   if (!key) return str;
-  let out = '';
-  for (let i = 0; i < str.length; i++) {
-    out += String.fromCharCode(str.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+  const bytes = new TextEncoder().encode(str);
+  const keyBytes = new TextEncoder().encode(key);
+  const out = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) {
+    out[i] = bytes[i] ^ keyBytes[i % keyBytes.length];
   }
-  return btoa(out);
+  let bin = '';
+  for (let i = 0; i < out.length; i++) {
+    bin += String.fromCharCode(out[i]);
+  }
+  return 'v2:' + btoa(bin);
 }
 
 function xorDecode(encoded: string, key: string): string {
   if (!key) return encoded;
   try {
+    if (encoded.startsWith('v2:')) {
+      const bin = atob(encoded.slice(3));
+      const keyBytes = new TextEncoder().encode(key);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        out[i] = bin.charCodeAt(i) ^ keyBytes[i % keyBytes.length];
+      }
+      return new TextDecoder().decode(out);
+    }
     const str = atob(encoded);
     let out = '';
     for (let i = 0; i < str.length; i++) {
@@ -81,14 +96,15 @@ export default function PasswordVault() {
       setPinError('');
     } else {
       const storedHash = await syncService.getData(PIN_HASH_KEY);
-      if (hashPIN(pinInput) !== storedHash) { setPinError('Incorrect PIN. Try again.'); return; }
+      if (storedHash === null || storedHash === undefined || hashPIN(pinInput) !== String(storedHash)) { setPinError('Incorrect PIN. Try again.'); return; }
       setPin(pinInput);
       
       const raw = await syncService.getData(STORAGE_KEY);
       let loadedEntries: VaultEntry[] = [];
-      if (raw) {
+      if (raw && typeof raw === 'string') {
         try {
-          loadedEntries = JSON.parse(xorDecode(raw, pinInput));
+          const decoded = JSON.parse(xorDecode(raw, pinInput));
+          if (Array.isArray(decoded)) loadedEntries = decoded;
         } catch {}
       }
       setEntries(loadedEntries);

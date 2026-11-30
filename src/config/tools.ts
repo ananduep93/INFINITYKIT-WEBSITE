@@ -1349,7 +1349,7 @@ export const tools: ToolDefinition[] = [
     calculate: (vals) => {
       const a = Number(vals.valA);
       const b = Number(vals.valB);
-      if (isNaN(a) || isNaN(b) || !b) return null;
+      if (isNaN(a) || isNaN(b)) return null;
       const res = (a / 100) * b;
       return {
         mainValue: `${a}% of ${b} is: ${res.toFixed(2)}`,
@@ -1510,7 +1510,7 @@ export const tools: ToolDefinition[] = [
         out = input.split(' ').map((word: string) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
       }
       else if (mode === 'camel') {
-        out = input.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, (m: any, chr: string) => chr.toUpperCase());
+        out = input.trim().toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, (m: any, chr: string) => chr.toUpperCase());
       }
       else if (mode === 'snake') {
         const matches = input.match(/[A-Z]{2,}(?=[A-Z][a-z]+[0-9]*|\b)|[A-Z]?[a-z]+[0-9]*|[A-Z]|[0-9]+/g);
@@ -1750,9 +1750,10 @@ export const tools: ToolDefinition[] = [
       const n = Math.floor(Number(vals.num));
       if (isNaN(n) || n < 1) return { mainValue: 'Invalid Number', color: 'error' };
       if (n === 1) return { mainValue: '1 is neither prime nor composite.', color: 'warning' };
+      if (n > 1e12) return { mainValue: 'Number too large (max 1,000,000,000,000).', color: 'warning' };
       
       let isPrime = true;
-      const limit = Math.sqrt(n);
+      const limit = Math.floor(Math.sqrt(n));
       for (let i = 2; i <= limit; i++) {
         if (n % i === 0) {
           isPrime = false;
@@ -1760,11 +1761,16 @@ export const tools: ToolDefinition[] = [
         }
       }
       
-      // Get all factors
-      const factors = [];
-      for (let i = 1; i <= n; i++) {
-        if (n % i === 0) factors.push(i);
+      // Get all factors in O(sqrt(n))
+      const smallFactors: number[] = [];
+      const largeFactors: number[] = [];
+      for (let i = 1; i <= limit; i++) {
+        if (n % i === 0) {
+          smallFactors.push(i);
+          if (i !== n / i) largeFactors.unshift(n / i);
+        }
       }
+      const factors = [...smallFactors, ...largeFactors];
       
       return {
         mainValue: isPrime ? `${n} is a PRIME number! 🌟` : `${n} is a COMPOSITE number.`,
@@ -2817,7 +2823,7 @@ export const tools: ToolDefinition[] = [
     type: 'custom',
     componentName: 'PersonaPromptsMen'
   ,
-    seoTitle: "Free Persona Prompts — Online Web Utility | InfinityKit",
+    seoTitle: "Free AI Prompts for Men — Style & Portrait Ideas | InfinityKit",
     seoDescription: "Targeted persona prompts for creative brainstorming and content generation tailored to male contexts. Access our free, high-performance web tool for instant results.",
     howToSteps: [
           "Open the Persona Prompts interface on your device.",
@@ -2861,7 +2867,7 @@ export const tools: ToolDefinition[] = [
     type: 'custom',
     componentName: 'PersonaPromptsWomen'
   ,
-    seoTitle: "Free Persona Prompts — Online Web Utility | InfinityKit",
+    seoTitle: "Free AI Prompts for Women — Style & Portrait Ideas | InfinityKit",
     seoDescription: "Targeted persona prompts for creative brainstorming and content generation tailored to female contexts. Access our free, high-performance web tool for instant results.",
     howToSteps: [
           "Open the Persona Prompts interface on your device.",
@@ -3524,9 +3530,10 @@ export const tools: ToolDefinition[] = [
     description: 'Select a single random name or item from a customizable list instantly.',
     category: 'utility-tools',
     icon: '🎯',
-    type: 'custom'
+    type: 'custom',
+    componentName: 'RandomNamePicker'
   ,
-    seoTitle: "Free Pick Random Winner from Names List — Online Web Utility | InfinityKit",
+    seoTitle: "Free Random Name & Raffle Picker — Draw Winners Fairly | InfinityKit",
     seoDescription: "Select a single random name or item from a customizable list instantly. Access our free, high-performance web tool for instant results.",
     howToSteps: [
           "Open the Pick Random Winner from Names List interface on your device.",

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import QRCode from 'qrcode';
 import { Download, Sparkles, QrCode } from 'lucide-react';
 import ReusableLoading from '../../../components/ui/ReusableLoading';
 
@@ -12,36 +13,38 @@ export default function QRCodeGenerator() {
   const [qrSrc, setQrSrc] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleGenerate = (e: React.FormEvent) => {
+  const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
 
     setLoading(true);
     setQrSrc('');
 
-    // QR Server API: free dynamic QR generator
-    setTimeout(() => {
-      const src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}&color=${color}&ecc=M&margin=1&bgcolor=${bgColor}`;
-      setQrSrc(src);
-    }, 500);
+    try {
+      const dataUrl = await QRCode.toDataURL(text, {
+        width: Number(size) || 250,
+        margin: 1,
+        errorCorrectionLevel: 'M',
+        color: {
+          dark: `#${color}`,
+          light: `#${bgColor}`
+        }
+      });
+      setQrSrc(dataUrl);
+    } catch (err) {
+      console.error('QR generation error:', err);
+      setLoading(false);
+    }
   };
 
-  const handleDownload = async () => {
+  const handleDownload = () => {
     if (!qrSrc) return;
-    try {
-      const response = await fetch(qrSrc);
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = `infinity_qr_${Date.now()}.png`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(blobUrl);
-    } catch (e) {
-      window.open(qrSrc, '_blank');
-    }
+    const link = document.createElement('a');
+    link.href = qrSrc;
+    link.download = `infinity_qr_${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (

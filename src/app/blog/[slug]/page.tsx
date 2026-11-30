@@ -10,6 +10,8 @@ interface BlogPostPageProps {
   }>;
 }
 
+export const dynamicParams = false;
+
 // Generate static routes at build time
 export async function generateStaticParams() {
   return Object.keys(fullBlogPosts).map((slug) => ({
@@ -77,12 +79,15 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   }
 
   // Google TechArticle JSON-LD Schema
+  const publishedIso = new Date(post.date).toISOString();
   const articleSchema = {
     '@context': 'https://schema.org',
     '@type': 'TechArticle',
     'headline': post.title,
     'description': post.excerpt,
-    'datePublished': new Date(post.date).toISOString(),
+    'image': 'https://infinitykit.online/icon-512.png',
+    'datePublished': publishedIso,
+    'dateModified': publishedIso,
     'author': {
       '@type': 'Person',
       'name': post.author || 'InfinityKit Team'
@@ -90,7 +95,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     'publisher': {
       '@type': 'Organization',
       'name': 'InfinityKit',
-      'logo': 'https://infinitykit.online/icon-512.png'
+      'logo': {
+        '@type': 'ImageObject',
+        'url': 'https://infinitykit.online/icon-512.png',
+        'width': 512,
+        'height': 512
+      }
     },
     'mainEntityOfPage': `https://infinitykit.online/blog/${resolvedParams.slug}`
   };

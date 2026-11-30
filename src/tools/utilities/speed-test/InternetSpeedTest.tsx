@@ -40,7 +40,11 @@ export default function InternetSpeedTest() {
       setCurrentPhase('Measuring latency…');
       setProgress(10);
       const pingStart = performance.now();
-      await fetch('https://www.cloudflare.com/cdn-cgi/trace', { method: 'HEAD', signal, cache: 'no-store', mode: 'no-cors' });
+      try {
+        await fetch('https://www.cloudflare.com/cdn-cgi/trace', { method: 'HEAD', signal, cache: 'no-store', mode: 'no-cors' });
+      } catch {
+        await fetch('/api/speedtest', { method: 'HEAD', signal, cache: 'no-store' });
+      }
       const pingEnd = performance.now();
       const measuredLatency = Math.round(pingEnd - pingStart);
       setLatencyMs(measuredLatency);
@@ -51,51 +55,50 @@ export default function InternetSpeedTest() {
       const PAYLOAD_SIZE = 5 * 1024 * 1024; // 5MB target
       const urls = [
         `https://speed.cloudflare.com/__down?bytes=${PAYLOAD_SIZE}`,
-        `https://httpbin.org/stream-bytes/${PAYLOAD_SIZE}`,
+        `/api/speedtest?bytes=${2 * 1024 * 1024}`,
       ];
 
       let totalBytes = 0;
       let startTime = performance.now();
+      let latestMbps = 0;
       let success = false;
 
       for (const url of urls) {
         try {
           startTime = performance.now();
-          const res = await fetch(url, { signal, cache: 'no-store', mode: 'cors' });
+          const res = await fetch(url, { signal, cache: 'no-store' });
           if (!res.ok || !res.body) continue;
           const reader = res.body.getReader();
           totalBytes = 0;
           let done = false;
+          const expectedBytes = url.includes('speedtest') ? 2 * 1024 * 1024 : PAYLOAD_SIZE;
 
           while (!done) {
             const { done: d, value } = await reader.read();
             done = d;
             if (value) {
               totalBytes += value.length;
-              const elapsed = (performance.now() - startTime) / 1000;
+              const elapsed = Math.max((performance.now() - startTime) / 1000, 0.001);
               const mbps = (totalBytes * 8) / (elapsed * 1_000_000);
-              setProgress(30 + Math.min(60, Math.round((totalBytes / PAYLOAD_SIZE) * 60)));
-              setDownloadMbps(Math.round(mbps * 10) / 10);
+              latestMbps = Math.round(mbps * 10) / 10;
+              setProgress(30 + Math.min(60, Math.round((totalBytes / expectedBytes) * 60)));
+              setDownloadMbps(latestMbps);
             }
           }
-          success = true;
-          break;
-        } catch {
+          if (totalBytes > 0) {
+            success = true;
+            break;
+          }
+        } catch (e: any) {
+          if (e?.name === 'AbortError') throw e;
           continue;
         }
       }
 
       if (!success) {
-        // Fallback: measure a small fixed-size image
-        const t0 = performance.now();
-        await fetch(`https://via.placeholder.com/1500x1500.png?t=${Date.now()}`, { signal, cache: 'no-store', mode: 'no-cors' });
-        const elapsed = (performance.now() - t0) / 1000;
-        const estimatedBytes = 1_500_000;
-        const mbps = (estimatedBytes * 8) / (elapsed * 1_000_000);
-        setDownloadMbps(Math.round(mbps * 10) / 10);
+        throw new Error('Unable to reach speed test endpoints.');
       }
 
-      const finalMbps = downloadMbps ?? 0;
       setProgress(100);
       setCurrentPhase('');
       setStatus('done');
@@ -103,9 +106,9 @@ export default function InternetSpeedTest() {
       const now = new Date();
       setHistory(prev => [{
         timestamp: now.toLocaleTimeString(),
-        downloadMbps: finalMbps,
+        downloadMbps: latestMbps,
         latencyMs: measuredLatency,
-        quality: quality(finalMbps).label
+        quality: quality(latestMbps).label
       }, ...prev].slice(0, 5));
 
     } catch (err: any) {
@@ -114,7 +117,7 @@ export default function InternetSpeedTest() {
       }
       setStatus('idle');
     }
-  }, [downloadMbps]);
+  }, []);
 
   const stopTest = () => {
     abortRef.current?.abort();

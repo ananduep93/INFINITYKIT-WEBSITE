@@ -82,7 +82,6 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
   // GDPR Consent & PWA states
   const [cookieConsent, setCookieConsent] = useState<boolean | null>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [notificationStatus, setNotificationStatus] = useState<'default' | 'granted' | 'denied'>('default');
 
   // Command Palette states
   const [showPalette, setShowPalette] = useState(false);
@@ -145,7 +144,8 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
       (window as any).__fetchIntercepted = true;
       const originalFetch = window.fetch;
       window.fetch = function (input, init) {
-        if (typeof input === 'string' && (input.includes('/api/ai') || input.includes('/api/video/ai'))) {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url || '';
+        if (url.includes('/api/ai') || url.includes('/api/video/ai') || url.includes('/api/audio/ai')) {
           const userKey = localStorage.getItem('infinitykit_gemini_key');
           const openaiKey = localStorage.getItem('infinitykit_openai_key');
           
@@ -174,22 +174,6 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
         return originalFetch.call(this, input, init);
       };
     }
-  }, []);
-
-  // PWA Service Worker
-  useEffect(() => {
-    /*
-    if (typeof window !== 'undefined') {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/service-worker.js')
-          .then((reg) => console.log('Service Worker synced successfully:', reg.scope))
-          .catch((err) => console.error('Service Worker registration failed:', err));
-      }
-      if ('Notification' in window) {
-        setNotificationStatus(Notification.permission);
-      }
-    }
-    */
   }, []);
 
   // Keyboard Shortcuts Ctrl+K
@@ -272,13 +256,12 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
       { name: "Remove Background", path: "/ai-tools/bg-remover" }
     ]},
     { id: 'image-tools', name: 'Image Tools', icon: <ImageIcon size={16} />, folderKey: 'image-tools', children: [
-      { name: "AI Colorize Image", path: "/image-tools/colorize-image" },
-      { name: "AI Remove Background", path: "/image-tools/remove-background" },
-      { name: "AI Remove Objects", path: "/image-tools/remove-objects" },
-      { name: "AI Remove Text", path: "/image-tools/remove-text" },
-      { name: "AI Remove Watermark", path: "/image-tools/remove-watermark" },
-      { name: "AI Restore Photos", path: "/image-tools/restore-photos" },
-      { name: "AI Smart Text Improver", path: "/image-tools/text-improver" },
+      { name: "AI Colorize Image", path: "/ai-tools/colorize-image" },
+      { name: "AI Remove Background", path: "/ai-tools/remove-background" },
+      { name: "AI Remove Objects", path: "/ai-tools/remove-objects" },
+      { name: "AI Remove Text", path: "/ai-tools/remove-text" },
+      { name: "AI Remove Watermark", path: "/ai-tools/remove-watermark" },
+      { name: "AI Restore Photos", path: "/ai-tools/restore-photos" },
       { name: "AVIF to PNG Converter", path: "/image-tools/avif-to-png" },
       { name: "Color Palette Extractor", path: "/image-tools/color-palette" },
       { name: "Compress Image File Size", path: "/image-tools/compress-image" },
@@ -290,7 +273,7 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
       { name: "PNG to JPG Converter", path: "/image-tools/png-to-jpg" },
       { name: "PNG to WEBP Converter", path: "/image-tools/png-to-webp" },
       { name: "Read Photo Details", path: "/image-tools/imageinfo" },
-      { name: "Remove Background", path: "/image-tools/bg-remover" },
+      { name: "Remove Background", path: "/ai-tools/bg-remover" },
       { name: "Resize Dimensions", path: "/image-tools/resizeimage" },
       { name: "Resize Image Pixels", path: "/image-tools/resize-image" },
       { name: "Retro Pixelate Image", path: "/image-tools/pixelate-image" },
@@ -304,8 +287,8 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
       { name: "Add Custom PDF Headers & Footers", path: "/pdf-tools/add-pdf-header-footer" },
       { name: "Add Custom Text to PDF", path: "/pdf-tools/add-pdf-text" },
       { name: "Add PDF Watermark", path: "/pdf-tools/watermarkpdf" },
-      { name: "AI Chat with PDF", path: "/pdf-tools/ai-chat-pdf" },
-      { name: "AI PDF Summarizer", path: "/pdf-tools/ai-summarize-pdf" },
+      { name: "AI Chat with PDF", path: "/ai-tools/ai-chat-pdf" },
+      { name: "AI PDF Summarizer", path: "/ai-tools/ai-summarize-pdf" },
       { name: "Convert EPUB Ebook to PDF Document", path: "/pdf-tools/epub-to-pdf" },
       { name: "Convert HTML Web Files to PDF", path: "/pdf-tools/html-to-pdf" },
       { name: "Convert Images to PDF", path: "/pdf-tools/imagetopdf" },
@@ -787,10 +770,10 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
                 <span style={{ fontSize: '1.2rem' }}>{geminiKeySaved ? '✅' : '⚠️'}</span>
                 <div>
                   <p style={{ margin: 0, fontWeight: 700, fontSize: '0.85rem', color: geminiKeySaved ? 'var(--primary-color)' : '#f59e0b' }}>
-                    {geminiKeySaved ? 'Gemini AI Connected' : 'No API Key — AI tools unavailable'}
+                    {geminiKeySaved ? 'Personal Gemini Key Connected' : 'Using Built-In Free AI Fallback'}
                   </p>
                   <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                    {geminiKeySaved ? 'Your key is stored locally in this browser.' : 'AI features will fail without a valid key.'}
+                    {geminiKeySaved ? 'Your personal key is stored locally in this browser.' : 'Add a free Gemini key for dedicated speed and higher quota.'}
                   </p>
                 </div>
               </div>

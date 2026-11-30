@@ -4,7 +4,7 @@ export const metadata: Metadata = {
   title: 'Admin Dashboard | InfinityKit',
   robots: {
     index: false,
-    follow: true
+    follow: false
   }
 };
 

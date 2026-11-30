@@ -61,7 +61,7 @@ export default function NotFound() {
           fontSize: '2rem',
           fontWeight: 800,
           marginBottom: '1rem',
-          color: 'var(--text-primary)'
+          color: 'var(--text-color)'
         }}>
           Page Not Found
         </h1>
@@ -83,7 +83,7 @@ export default function NotFound() {
         }}>
           <Link
             href="/"
-            className="tk-btn tk-btn-primary"
+            className="btn"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -100,7 +100,7 @@ export default function NotFound() {
 
           <Link
             href="/tools"
-            className="tk-btn tk-btn-secondary"
+            className="btn btn-secondary"
             style={{
               display: 'inline-flex',
               alignItems: 'center',

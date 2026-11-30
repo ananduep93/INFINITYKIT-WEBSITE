@@ -44,7 +44,11 @@ export default function P2PFileShare() {
   const [peerLoading, setPeerLoading] = useState(true);
 
   // Refs for tracking network transfer data across renders
+  const peerRef = useRef<any>(null);
   const connectionRef = useRef<any>(null);
+  const statusRef = useRef(status);
+  statusRef.current = status;
+  const totalChunksRef = useRef<number>(1);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chunksBufferRef = useRef<ArrayBuffer[]>([]);
   const currentChunkIndexRef = useRef<number>(0);
@@ -77,8 +81,13 @@ export default function P2PFileShare() {
       connectionRef.current.close();
       connectionRef.current = null;
     }
+    if (peerRef.current) {
+      peerRef.current.destroy();
+      peerRef.current = null;
+    }
     chunksBufferRef.current = [];
     currentChunkIndexRef.current = 0;
+    totalChunksRef.current = 1;
     arrayBufferRef.current = null;
   };
 
@@ -143,6 +152,7 @@ export default function P2PFileShare() {
     const peer = new peerInstance(code, {
       debug: 1,
     });
+    peerRef.current = peer;
 
     peer.on('open', (id: string) => {
       setShareCode(id);
@@ -194,6 +204,7 @@ export default function P2PFileShare() {
           } else {
             // Transfer complete
             conn.send({ type: 'DONE' });
+            statusRef.current = 'completed';
             setStatus('completed');
             peer.destroy(); // Free public room resource
           }
@@ -201,7 +212,7 @@ export default function P2PFileShare() {
       });
 
       conn.on('close', () => {
-        if (status !== 'completed') {
+        if (statusRef.current !== 'completed') {
           setErrorMsg('Receiver disconnected before the transfer completed.');
           setStatus('error');
         }
@@ -242,6 +253,7 @@ export default function P2PFileShare() {
     const peer = new peerInstance({
       debug: 1,
     });
+    peerRef.current = peer;
 
     peer.on('open', () => {
       const conn = peer.connect(targetCode, {
@@ -261,6 +273,7 @@ export default function P2PFileShare() {
       conn.on('data', (data: any) => {
         if (data.type === 'START') {
           // File details arrived
+          totalChunksRef.current = Math.max(data.totalChunks || 1, 1);
           setIncomingFile({
             fileName: data.name,
             fileSize: data.size,
@@ -283,8 +296,8 @@ export default function P2PFileShare() {
             currentChunkIndexRef.current++;
             
             // Calculate progress and transfer speed
-            const total = incomingFile?.totalChunks || data.totalChunks || 1;
-            setProgress(Math.round((currentChunkIndexRef.current / total) * 100));
+            const total = totalChunksRef.current;
+            setProgress(Math.min(100, Math.round((currentChunkIndexRef.current / total) * 100)));
             
             transferBytesSentRef.current += chunkBuffer.byteLength;
             const duration = (Date.now() - transferStartTimeRef.current) / 1000;
@@ -297,13 +310,14 @@ export default function P2PFileShare() {
           }
         } else if (data.type === 'DONE') {
           // All chunks loaded, compile buffers into a final Blob
+          statusRef.current = 'completed';
           setStatus('completed');
           peer.destroy(); // Cleanup signaling connection
         }
       });
 
       conn.on('close', () => {
-        if (status !== 'completed') {
+        if (statusRef.current !== 'completed') {
           setErrorMsg('Sender closed connection or went offline.');
           setStatus('error');
         }

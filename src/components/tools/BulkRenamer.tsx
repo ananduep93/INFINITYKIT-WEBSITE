@@ -45,7 +45,8 @@ export default function BulkRenamer() {
       }
 
       // 3. Sequential numbering
-      const numVal = startIndex + idx;
+      const safeStart = Number.isFinite(startIndex) ? startIndex : 1;
+      const numVal = safeStart + idx;
       const paddedNum = String(numVal).padStart(Number(padding), '0');
 
       // Combine prefix + base + suffix + number + extension
@@ -112,16 +113,20 @@ export default function BulkRenamer() {
 
   const downloadFile = (file: FileItem) => {
     if (!file.blob) return;
+    const url = URL.createObjectURL(file.blob);
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(file.blob);
+    link.href = url;
     link.download = file.newName;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const downloadAll = () => {
-    files.forEach(file => downloadFile(file));
+    files.forEach((file, idx) => {
+      setTimeout(() => downloadFile(file), idx * 150);
+    });
   };
 
   return (
