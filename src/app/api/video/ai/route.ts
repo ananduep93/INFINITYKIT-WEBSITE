@@ -3,9 +3,22 @@ import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import {
+  createRateLimiter,
+  getClientIp,
+  getSignedInUserId,
+  rejectIfBodyTooLarge,
+  serverError,
+  tooManyRequests,
+} from '../../../../lib/apiSecurity';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 minutes max timeout
+
+// Upload limit from the security guide: 5 requests / minute per IP.
+const checkRateLimit = createRateLimiter(5, 60 * 1000);
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
+
 
 async function queryOpenAIWhisper(openaiKey: string, fileBuffer: Buffer, mimeType: string, fileName: string, responseFormat: 'vtt' | 'text' | 'verbose_json'): Promise<string> {
   const url = 'https://api.openai.com/v1/audio/transcriptions';
@@ -60,21 +73,38 @@ async function queryOpenAIChat(openaiKey: string, systemInstruction: string, use
 }
 
 export async function POST(request: Request) {
+  const { limited, retryAfterSeconds } = checkRateLimit(getClientIp(request));
+  if (limited) return tooManyRequests(retryAfterSeconds);
+
+  const tooLarge = rejectIfBodyTooLarge(request, MAX_UPLOAD_BYTES);
+  if (tooLarge) return tooLarge;
+
   try {
     const formData = await request.formData();
+
+    // The site's own (paid) API keys are only used for signed-in visitors.
+    // Anyone can still use these tools with their own key from the AI Key settings.
+    const signedInUserId = await getSignedInUserId(request);
     const action = formData.get('action') as string; // 'subtitle', 'transcript', 'summary'
     const file = formData.get('file') as File;
     const providerParam = formData.get('provider') as string || 'openai';
 
     // Resolve Gemini API key
-    const envGeminiKey = process.env.GEMINI_API_KEY || '';
+    const envGeminiKey = signedInUserId ? (process.env.GEMINI_API_KEY || '') : '';
     const clientGeminiKey = ((formData.get('geminiKey') as string) || request.headers.get('x-gemini-key') || '').trim();
     let geminiKey = clientGeminiKey || envGeminiKey;
 
     // Resolve OpenAI API key
-    const envOpenaiKey = process.env.OPENAI_API_KEY || '';
+    const envOpenaiKey = signedInUserId ? (process.env.OPENAI_API_KEY || '') : '';
     const clientOpenaiKey = ((formData.get('openaiKey') as string) || request.headers.get('x-openai-key') || '').trim();
     let openaiKey = clientOpenaiKey || envOpenaiKey;
+
+    if (!signedInUserId && !clientGeminiKey && !clientOpenaiKey) {
+      return NextResponse.json(
+        { error: 'Please sign in, or add your own API key with the AI Key button, to use this tool.' },
+        { status: 401 }
+      );
+    }
 
     // Auto-detect and correct key swapping
     // Gemini keys: AIzaSy... (old format) or AQ. (new Google AI Studio format)
@@ -123,6 +153,10 @@ export async function POST(request: Request) {
 
     if (!action || !file) {
       return NextResponse.json({ error: 'Action and file parameters are required' }, { status: 400 });
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json({ error: 'File is too large. The limit is 25 MB.' }, { status: 413 });
     }
 
     console.log(`[Video AI API] Provider: ${activeProvider}, Action: ${action}, File: ${file.name}`);
@@ -237,11 +271,10 @@ Today we are editing videos.`;
       if (fs.existsSync(tempInputPath)) fs.unlinkSync(tempInputPath);
       const providerName = activeProvider === 'openai' ? 'OpenAI' : 'Gemini';
       console.error(`[Video AI API] ${providerName} request failed:`, aiErr);
-      return NextResponse.json({ error: `${providerName} processing failed: ${aiErr.message}` }, { status: 500 });
+      return NextResponse.json({ error: `${providerName} processing failed. Check your API key or try a shorter file.` }, { status: 500 });
     }
 
   } catch (error: any) {
-    console.error('[Unhandled Video AI API Error]', error);
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+    return serverError('Video AI API', error);
   }
 }

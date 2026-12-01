@@ -28,11 +28,66 @@ create table public.profiles (
 alter table public.profiles enable row level security;
 
 -- RLS Policies for Profiles
-create policy "Public profiles are viewable by everyone" on public.profiles
-  for select using (true);
+-- (Policies below match supabase_security_fix.sql: own-row reads, no role changes from the website.)
+
+-- ─── 1. Helper: is the current user an admin? ──────────────────────────────
+-- "security definer" lets this function read profiles without going through
+-- the profiles policies again (which would otherwise loop forever).
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- ─── 2. Profiles: users read only their own row (admins read all) ──────────
+drop policy if exists "Public profiles are viewable by everyone" on public.profiles;
+drop policy if exists "Users can view their own profile" on public.profiles;
+
+create policy "Users can view their own profile" on public.profiles
+  for select using (auth.uid() = id or public.is_admin());
+
+-- ─── 3. Profiles: users update only their own row ──────────────────────────
+drop policy if exists "Users can update their own profiles" on public.profiles;
 
 create policy "Users can update their own profiles" on public.profiles
-  for update using (auth.uid() = id);
+  for update
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- ─── 4. Nobody can change a role from the website ──────────────────────────
+-- Requests from the browser carry the 'anon' or 'authenticated' role and are
+-- blocked. You can still change roles yourself from the SQL Editor or with the
+-- service role key.
+create or replace function public.prevent_role_self_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.role is distinct from old.role
+     and coalesce(auth.jwt() ->> 'role', '') in ('anon', 'authenticated') then
+    raise exception 'Changing the role column is not allowed';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_prevent_role_change on public.profiles;
+
+create trigger profiles_prevent_role_change
+  before update on public.profiles
+  for each row execute function public.prevent_role_self_change();
 
 -- Trigger: Automatically create public profile entry on Supabase Auth Signup
 create or replace function public.handle_new_user()

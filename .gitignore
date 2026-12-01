@@ -13,3 +13,6 @@ build
 **/.vercel
 *.tsbuildinfo
 
+
+# Local experiments and one-off scripts (never commit keys here)
+scratch/
