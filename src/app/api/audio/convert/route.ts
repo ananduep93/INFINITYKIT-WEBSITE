@@ -4,6 +4,13 @@ import fs from 'fs';
 import os from 'os';
 import ffmpeg from 'fluent-ffmpeg';
 import ffmpegStatic from 'ffmpeg-static';
+import {
+  createRateLimiter,
+  getClientIp,
+  rejectIfBodyTooLarge,
+  serverError,
+  tooManyRequests,
+} from '../../../../lib/apiSecurity';
 
 // Set path to static FFmpeg binary
 // In Next.js dev mode on Windows, ffmpeg-static may return a sandboxed \ROOT\ path.
@@ -29,7 +36,18 @@ if (resolvedFfmpegPath) {
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 minutes max timeout
 
+// Upload limit from the security guide: 5 requests / minute per IP.
+const checkRateLimit = createRateLimiter(5, 60 * 1000);
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
+
+
 export async function POST(request: Request) {
+  const { limited, retryAfterSeconds } = checkRateLimit(getClientIp(request));
+  if (limited) return tooManyRequests(retryAfterSeconds);
+
+  const tooLarge = rejectIfBodyTooLarge(request, MAX_UPLOAD_BYTES);
+  if (tooLarge) return tooLarge;
+
   let tempInputPath = '';
   let tempOutputPath = '';
 
@@ -49,6 +67,9 @@ export async function POST(request: Request) {
 
     if (!file) {
       return NextResponse.json({ error: 'File parameter is required' }, { status: 400 });
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json({ error: 'File is too large. The limit is 25 MB.' }, { status: 413 });
     }
     if (!ALLOWED_FORMATS[rawFormat]) {
       return NextResponse.json({ error: `Unsupported output format: ${rawFormat}` }, { status: 400 });
@@ -112,7 +133,6 @@ export async function POST(request: Request) {
     });
 
   } catch (error: any) {
-    console.error('[Audio Convert API] Error during conversion:', error);
     
     // Clean up temporary files on error
     try {
@@ -122,6 +142,6 @@ export async function POST(request: Request) {
       console.warn('[Audio Convert API] Cleanup failed during error handling:', cleanupErr);
     }
 
-    return NextResponse.json({ error: error.message || 'Internal Server Error during conversion' }, { status: 500 });
+    return serverError('Audio Convert API', error, 'Conversion failed. Please try a different file or format.');
   }
 }

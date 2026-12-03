@@ -51,6 +51,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { ThreeBackground } from './ThreeBackground';
 import PageProgressBar from './PageProgressBar';
 import { tools, mapCategoryToPath } from '../../config/tools';
+import { supabase } from '../../lib/supabase';
 
 interface ClientLayoutProps {
   children: React.ReactNode;
@@ -143,35 +144,53 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
     if (typeof window !== 'undefined' && !(window as any).__fetchIntercepted) {
       (window as any).__fetchIntercepted = true;
       const originalFetch = window.fetch;
+      const setHeader = (init: RequestInit, name: string, value: string) => {
+        init.headers = init.headers || {};
+        if (init.headers instanceof Headers) {
+          if (!init.headers.has(name)) init.headers.set(name, value);
+        } else if (Array.isArray(init.headers)) {
+          const exists = init.headers.some(([k]) => k.toLowerCase() === name);
+          if (!exists) init.headers.push([name, value]);
+        } else {
+          const record = init.headers as Record<string, string>;
+          const exists = Object.keys(record).some((k) => k.toLowerCase() === name);
+          if (!exists) record[name] = value;
+        }
+      };
+
       window.fetch = function (input, init) {
         const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url || '';
-        if (url.includes('/api/ai') || url.includes('/api/video/ai') || url.includes('/api/audio/ai')) {
-          const userKey = localStorage.getItem('infinitykit_gemini_key');
-          const openaiKey = localStorage.getItem('infinitykit_openai_key');
-          
-          if (userKey || openaiKey) {
-            init = init || {};
-            init.headers = init.headers || {};
-            
-            if (init.headers instanceof Headers) {
-              if (userKey) init.headers.set('x-gemini-key', userKey);
-              if (openaiKey) init.headers.set('x-openai-key', openaiKey);
-            } else if (Array.isArray(init.headers)) {
-              if (userKey) {
-                const hasKey = init.headers.some(([k]) => k.toLowerCase() === 'x-gemini-key');
-                if (!hasKey) init.headers.push(['x-gemini-key', userKey]);
-              }
-              if (openaiKey) {
-                const hasKey = init.headers.some(([k]) => k.toLowerCase() === 'x-openai-key');
-                if (!hasKey) init.headers.push(['x-openai-key', openaiKey]);
-              }
-            } else {
-              if (userKey) init.headers['x-gemini-key'] = userKey;
-              if (openaiKey) init.headers['x-openai-key'] = openaiKey;
-            }
-          }
+        const isAiRoute = url.includes('/api/ai') || url.includes('/api/video/ai') || url.includes('/api/audio/ai');
+        if (!isAiRoute) {
+          return originalFetch.call(this, input, init);
         }
-        return originalFetch.call(this, input, init);
+
+        const userKey = localStorage.getItem('infinitykit_gemini_key');
+        const openaiKey = localStorage.getItem('infinitykit_openai_key');
+        if (userKey || openaiKey) {
+          init = init || {};
+          if (userKey) setHeader(init, 'x-gemini-key', userKey);
+          if (openaiKey) setHeader(init, 'x-openai-key', openaiKey);
+        }
+
+        // Audio/video AI routes only use the site's own API keys for signed-in
+        // users, so send the Supabase access token with those requests.
+        const needsSession = url.includes('/api/video/ai') || url.includes('/api/audio/ai');
+        if (!needsSession) {
+          return originalFetch.call(this, input, init);
+        }
+
+        const self = this;
+        return supabase.auth.getSession()
+          .then(({ data }) => {
+            const token = data?.session?.access_token;
+            if (token) {
+              init = init || {};
+              setHeader(init, 'authorization', `Bearer ${token}`);
+            }
+          })
+          .catch(() => { /* not signed in: send the request without a token */ })
+          .then(() => originalFetch.call(self, input, init));
       };
     }
   }, []);

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { createRateLimiter, getClientIp, serverError, tooManyRequests } from '../../../lib/apiSecurity';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,23 +8,8 @@ export const dynamic = 'force-dynamic';
 const ENV_GEMINI_KEY = process.env.GEMINI_API_KEY || '';
 
 // ─── Rate Limiting ────────────────────────────────────────────────────────────
-interface RateLimitRecord { timestamps: number[] }
-const rateLimitMap = new Map<string, RateLimitRecord>();
-const LIMIT_WINDOW_MS = 60 * 1000;
-const MAX_REQUESTS_PER_WINDOW = 60;
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  if (!rateLimitMap.has(ip)) {
-    rateLimitMap.set(ip, { timestamps: [now] });
-    return false;
-  }
-  const record = rateLimitMap.get(ip)!;
-  record.timestamps = record.timestamps.filter(ts => now - ts < LIMIT_WINDOW_MS);
-  if (record.timestamps.length >= MAX_REQUESTS_PER_WINDOW) return true;
-  record.timestamps.push(now);
-  return false;
-}
+// General API limit from the security guide: 60 requests / minute per IP.
+const checkRateLimit = createRateLimiter(60, 60 * 1000);
 
 function sanitizeInput(text: string): string {
   if (!text) return '';
@@ -160,12 +146,8 @@ async function queryOpenAI(key: string, system: string, prompt: string): Promise
 // ─── Main Route Handler ────────────────────────────────────────────────────────
 export async function POST(request: Request) {
   // Rate limit check
-  const clientIp = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '127.0.0.1';
-  if (isRateLimited(clientIp)) {
-    return NextResponse.json({
-      error: 'Too many requests. Please wait a moment and try again.'
-    }, { status: 429, headers: { 'Retry-After': '60' } });
-  }
+  const { limited, retryAfterSeconds } = checkRateLimit(getClientIp(request));
+  if (limited) return tooManyRequests(retryAfterSeconds);
 
   try {
     const body = await request.json();
@@ -263,7 +245,6 @@ export async function POST(request: Request) {
     return response;
 
   } catch (error: any) {
-    console.error('[AI] Unhandled error:', error);
-    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
+    return serverError('AI', error);
   }
 }

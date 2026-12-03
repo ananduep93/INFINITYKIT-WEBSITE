@@ -1,8 +1,21 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import {
+  createRateLimiter,
+  getClientIp,
+  getSignedInUserId,
+  rejectIfBodyTooLarge,
+  serverError,
+  tooManyRequests,
+} from '../../../../lib/apiSecurity';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 minutes max timeout
+
+// Upload limit from the security guide: 5 requests / minute per IP.
+const checkRateLimit = createRateLimiter(5, 60 * 1000);
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
+
 
 async function queryOpenAIWhisper(openaiKey: string, fileBuffer: Buffer, mimeType: string, fileName: string): Promise<string> {
   const url = 'https://api.openai.com/v1/audio/transcriptions';
@@ -82,19 +95,36 @@ async function queryOpenAITTS(openaiKey: string, text: string, voice: string): P
 }
 
 export async function POST(request: Request) {
+  const { limited, retryAfterSeconds } = checkRateLimit(getClientIp(request));
+  if (limited) return tooManyRequests(retryAfterSeconds);
+
+  const tooLarge = rejectIfBodyTooLarge(request, MAX_UPLOAD_BYTES);
+  if (tooLarge) return tooLarge;
+
   try {
     const formData = await request.formData();
+
+    // The site's own (paid) API keys are only used for signed-in visitors.
+    // Anyone can still use these tools with their own key from the AI Key settings.
+    const signedInUserId = await getSignedInUserId(request);
     const action = formData.get('action') as string; // 'summary' | 'tts'
     
     // Resolve Gemini API key
-    const envGeminiKey = process.env.GEMINI_API_KEY || '';
+    const envGeminiKey = signedInUserId ? (process.env.GEMINI_API_KEY || '') : '';
     const clientGeminiKey = ((formData.get('geminiKey') as string) || request.headers.get('x-gemini-key') || '').trim();
     let geminiKey = clientGeminiKey || envGeminiKey;
 
     // Resolve OpenAI API key
-    const envOpenaiKey = process.env.OPENAI_API_KEY || '';
+    const envOpenaiKey = signedInUserId ? (process.env.OPENAI_API_KEY || '') : '';
     const clientOpenaiKey = ((formData.get('openaiKey') as string) || request.headers.get('x-openai-key') || '').trim();
     let openaiKey = clientOpenaiKey || envOpenaiKey;
+
+    if (!signedInUserId && !clientGeminiKey && !clientOpenaiKey) {
+      return NextResponse.json(
+        { error: 'Please sign in, or add your own API key with the AI Key button, to use this tool.' },
+        { status: 401 }
+      );
+    }
 
     // Provider config
     const providerParam = formData.get('provider') as string || 'openai';
@@ -126,6 +156,9 @@ export async function POST(request: Request) {
       if (!text) {
         return NextResponse.json({ error: 'Text parameter is required' }, { status: 400 });
       }
+      if (text.length > 4096) {
+        return NextResponse.json({ error: 'Text is too long (max 4,096 characters).' }, { status: 400 });
+      }
 
       if (!openaiKey) {
         return NextResponse.json({ error: 'OpenAI API Key is missing for premium TTS.' }, { status: 400 });
@@ -148,6 +181,10 @@ export async function POST(request: Request) {
       const file = formData.get('file') as File;
       if (!file) {
         return NextResponse.json({ error: 'Audio file is required for summary.' }, { status: 400 });
+      }
+
+      if (file.size > MAX_UPLOAD_BYTES) {
+        return NextResponse.json({ error: 'File is too large. The limit is 25 MB.' }, { status: 413 });
       }
 
       console.log(`[Audio AI API] Summarizing podcast file: ${file.name}, provider: ${activeProvider}`);
@@ -198,7 +235,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unsupported action request' }, { status: 400 });
 
   } catch (error: any) {
-    console.error('[Audio AI API Error]', error);
-    return NextResponse.json({ error: error.message || 'Internal Server Error during AI audio task' }, { status: 500 });
+    return serverError('Audio AI API', error);
   }
 }
