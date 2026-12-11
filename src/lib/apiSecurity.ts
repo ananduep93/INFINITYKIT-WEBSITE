@@ -95,6 +95,8 @@ export async function getSignedInUserId(request: Request): Promise<string | null
   try {
     const { data, error } = await supabase.auth.getUser(match[1].trim());
     if (error || !data?.user) return null;
+    // Guest (anonymous) sessions have a valid token but must not unlock server keys.
+    if (data.user.is_anonymous) return null;
     return data.user.id;
   } catch (err) {
     console.warn('[apiSecurity] Could not verify access token:', err);

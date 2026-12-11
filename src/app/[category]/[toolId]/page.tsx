@@ -11,6 +11,32 @@ interface ToolPageProps {
   }>;
 }
 
+const BRAND = 'InfinityKit';
+
+/** Keep <title> within ~60 chars so Google doesn't truncate it. */
+function fitTitle(raw: string): string {
+  let t = raw.replace(/\s*\|\s*InfinityKit\s*$/i, '').trim();
+  // Drop filler suffixes like " — Online Web Utility" before cutting anything meaningful.
+  t = t.replace(/\s+[—–-]\s+(Online (Web Utility|Math Calculator)|Accurate Online Math Calculator)$/i, '');
+  const suffix = ` | ${BRAND}`;
+  if (t.length + suffix.length <= 60) return t + suffix;
+  // Prefer the part before the first " — " / " - " separator.
+  const head = t.split(/\s+[—–]\s+/)[0].trim();
+  if (head.length + suffix.length <= 60) return head + suffix;
+  if (head.length <= 60) return head;
+  return head.slice(0, 57).replace(/\s+\S*$/, '') + '...';
+}
+
+/** Keep meta descriptions within 160 chars, cutting at a sentence or word boundary. */
+function fitDescription(raw: string): string {
+  const d = raw.replace(/\s+/g, ' ').trim();
+  if (d.length <= 160) return d;
+  const cut = d.slice(0, 157);
+  const sentence = cut.lastIndexOf('. ');
+  if (sentence > 100) return cut.slice(0, sentence + 1);
+  return cut.replace(/\s+\S*$/, '') + '...';
+}
+
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
@@ -35,8 +61,8 @@ export async function generateMetadata({ params }: ToolPageProps): Promise<Metad
   }
 
   const correctCategory = mapCategoryToPath(tool.category);
-  const title = tool.seoTitle || `${tool.name} | Free Client-Side Tool | InfinityKit`;
-  const description = tool.seoDescription || `${tool.description} Use this lightweight, private, and 100% client-side web utility with absolute zero tracking.`;
+  const title = fitTitle(tool.seoTitle || `${tool.name} | Free Online Tool`);
+  const description = fitDescription(tool.seoDescription || `${tool.description} Free, private, browser-based tool.`);
   const url = `https://infinitykit.online/${correctCategory}/${tool.id}`;
 
   return {

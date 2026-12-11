@@ -99,10 +99,7 @@ begin
     new.email,
     coalesce(new.raw_user_meta_data->>'display_name', 'User'),
     coalesce(new.raw_user_meta_data->>'avatar_url', ''),
-    case 
-      when new.email in ('admin@infinitykit.com', 'ananduep93@gmail.com') then 'admin'
-      else 'user'
-    end
+    'user'
   );
   return new;
 end;

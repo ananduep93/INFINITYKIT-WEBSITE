@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { Search, Compass, Star, ChevronRight } from 'lucide-react';
 import { tools, categories, mapCategoryToPath } from '../../config/tools';
@@ -10,6 +10,12 @@ export default function ToolsPage() {
   const { favorites, toggleFavorite } = useSync();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+
+  // Support the ?search= param advertised by the WebSite SearchAction schema.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('search');
+    if (q) setSearchQuery(q);
+  }, []);
 
   const filteredTools = useMemo(() => {
     return tools.filter((tool) => {
@@ -44,7 +50,7 @@ export default function ToolsPage() {
           Comprehensive Utilities Directory
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '1.05rem', maxWidth: '600px', lineHeight: 1.5 }}>
-          Search and filter through our full catalog of 80+ tools. Bookmark tools for quick access from the homepage dashboard.
+          Search and filter through our full catalog of 150+ tools. Bookmark tools for quick access from the homepage dashboard.
         </p>
       </header>
 

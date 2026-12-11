@@ -782,7 +782,7 @@ export default function DashboardPage() {
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        {['80+ Client-Side local tools', 'Secure offline browser processing', 'Firestore database cloud backup', 'Standard AI writing assistant'].map((feat, i) => (
+                        {['150+ Client-Side local tools', 'Secure offline browser processing', 'Firestore database cloud backup', 'Standard AI writing assistant'].map((feat, i) => (
                           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                             <Check size={14} color="var(--primary-color)" /> {feat}
                           </div>

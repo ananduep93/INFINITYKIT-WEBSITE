@@ -66,3 +66,22 @@ drop trigger if exists profiles_prevent_role_change on public.profiles;
 create trigger profiles_prevent_role_change
   before update on public.profiles
   for each row execute function public.prevent_role_self_change();
+
+-- ─── 5. New signups are always plain users ─────────────────────────────────
+-- The old trigger granted 'admin' to anyone who registered one of two email
+-- addresses, which is only safe if you verifiably own both. Promote admins by
+-- hand instead:  update public.profiles set role = 'admin' where email = '...';
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, email, display_name, photo_url, role)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data->>'display_name', 'User'),
+    coalesce(new.raw_user_meta_data->>'avatar_url', ''),
+    'user'
+  );
+  return new;
+end;
+$$ language plpgsql security definer;

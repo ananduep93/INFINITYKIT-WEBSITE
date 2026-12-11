@@ -7,12 +7,19 @@ import '../styles/globals.css';
 
 export const metadata: Metadata = {
   manifest: '/manifest.json',
+  icons: {
+    icon: [
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' }
+    ],
+    apple: [{ url: '/icon-192.png', sizes: '192x192', type: 'image/png' }]
+  },
   title: 'InfinityKit | Free Online Tools & Web Utilities Hub',
-  description: 'Access over 80+ secure, client-side digital tools for document conversion, visual editing, and advanced AI utilities. Engineered for ultimate client privacy and absolute zero server tracking.',
+  description: 'Access over 150+ secure, client-side digital tools for document conversion, visual editing, and advanced AI utilities. Engineered for ultimate client privacy and absolute zero server tracking.',
   metadataBase: new URL('https://infinitykit.online'),
   openGraph: {
     title: 'InfinityKit | Premium Free Online Tools Suite',
-    description: 'Access over 80+ secure, client-side digital tools for document conversion, visual editing, and advanced AI utilities. Engineered for ultimate client privacy and absolute zero server tracking.',
+    description: 'Access over 150+ secure, client-side digital tools for document conversion, visual editing, and advanced AI utilities. Engineered for ultimate client privacy and absolute zero server tracking.',
     url: 'https://infinitykit.online',
     siteName: 'InfinityKit',
     images: [
@@ -29,7 +36,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'InfinityKit | Premium Free Online Tools Suite',
-    description: 'Access over 80+ secure, client-side digital tools for document conversion, visual editing, and advanced AI utilities. Engineered for ultimate client privacy and absolute zero server tracking.',
+    description: 'Access over 150+ secure, client-side digital tools for document conversion, visual editing, and advanced AI utilities. Engineered for ultimate client privacy and absolute zero server tracking.',
     images: ['https://infinitykit.online/icon-512.png']
   },
   robots: {

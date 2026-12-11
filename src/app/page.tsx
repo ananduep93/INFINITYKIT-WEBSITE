@@ -4,13 +4,13 @@ import HomeClient from './HomeClient';
 
 export const metadata: Metadata = {
   title: 'InfinityKit | Free Online Tools & Web Utilities Hub',
-  description: 'Access 80+ free, client-side digital tools for PDF editing, image processing, developer utilities, student calculators, and AI assistance. 100% private with zero server uploads.',
+  description: 'Access 150+ free, client-side digital tools for PDF editing, image processing, developer utilities, student calculators, and AI assistance. 100% private with zero server uploads.',
   alternates: {
     canonical: 'https://infinitykit.online'
   },
   openGraph: {
     title: 'InfinityKit | Free Online Tools & Web Utilities Hub',
-    description: 'Access 80+ free, client-side digital tools for PDF editing, image processing, developer utilities, student calculators, and AI assistance.',
+    description: 'Access 150+ free, client-side digital tools for PDF editing, image processing, developer utilities, student calculators, and AI assistance.',
     url: 'https://infinitykit.online',
     siteName: 'InfinityKit',
     type: 'website',

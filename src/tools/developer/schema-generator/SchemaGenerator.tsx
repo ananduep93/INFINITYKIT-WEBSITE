@@ -16,7 +16,7 @@ export default function SchemaGenerator() {
   // Form states
   // FAQ fields
   const [faqs, setFaqs] = useState<FaqItem[]>([
-    { q: 'What is InfinityKit?', a: 'InfinityKit is a premium Next.js local-first utility platform containing 80+ structural web tools.' },
+    { q: 'What is InfinityKit?', a: 'InfinityKit is a premium Next.js local-first utility platform containing 150+ structural web tools.' },
     { q: 'Are my uploaded documents safe?', a: 'Yes! All file conversions, watermarks, and audio decodings happen completely client-side in your local browser sandbox.' }
   ]);
 

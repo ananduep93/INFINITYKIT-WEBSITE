@@ -20,8 +20,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ].map(route => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
-    changeFrequency: 'daily' as const,
-    priority: route === '' ? 1.0 : 0.8
+    changeFrequency: (['', '/blog', '/tools', '/whatsnew'].includes(route) ? 'weekly' : 'yearly') as 'weekly' | 'yearly',
+    priority: route === '' ? 1.0 : ['/blog', '/tools'].includes(route) ? 0.8 : 0.4
   }));
 
   // 2. Dynamic Categories pages

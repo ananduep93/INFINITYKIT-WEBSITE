@@ -72,7 +72,7 @@ export default function NotFound() {
           lineHeight: 1.6,
           marginBottom: '2rem'
         }}>
-          The page or digital tool you are searching for doesn't exist, was renamed, or has been moved. Explore our suite of 80+ client-side utilities below.
+          The page or digital tool you are searching for doesn't exist, was renamed, or has been moved. Explore our suite of 150+ client-side utilities below.
         </p>
 
         <div style={{
