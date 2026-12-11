@@ -82,7 +82,7 @@ export default function ImageToPDF() {
     new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = reject;
+      img.onerror = () => reject(new Error('Could not read this image. It may be corrupted or unsupported.'));
       img.src = src;
     });
 
@@ -121,7 +121,21 @@ export default function ImageToPDF() {
         let pdfImage: any;
         if (entry.file.type === 'image/png') {
           const bytes = await entry.file.arrayBuffer();
-          pdfImage = await pdfDoc.embedPng(bytes);
+          try {
+            pdfImage = await pdfDoc.embedPng(bytes);
+          } catch {
+            // pdf-lib cannot embed some valid PNGs (interlaced / 16-bit). Re-encode via canvas.
+            const canvasPng = document.createElement('canvas');
+            canvasPng.width = imgW; canvasPng.height = imgH;
+            canvasPng.getContext('2d')!.drawImage(img, 0, 0);
+            const pngBytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+              canvasPng.toBlob((blob) => {
+                if (!blob) { reject(new Error('Failed to re-encode PNG image')); return; }
+                blob.arrayBuffer().then(resolve, reject);
+              }, 'image/png');
+            });
+            pdfImage = await pdfDoc.embedPng(pngBytes);
+          }
         } else {
           // JPEG or WebP → rasterise to JPEG
           const canvas2 = document.createElement('canvas');
@@ -168,7 +182,7 @@ export default function ImageToPDF() {
       setDownloadUrl(url);
       setSuccess(`PDF created with ${images.length} page${images.length > 1 ? 's' : ''}.`);
     } catch (err: any) {
-      setError(err.message || 'Failed to create PDF.');
+      setError(err?.message || String(err) || 'Failed to create PDF.');
     } finally {
       setIsProcessing(false);
     }

@@ -6142,50 +6142,6 @@ export const tools: ToolDefinition[] = [
     ]
   },
   {
-    id: 'random-name-picker',
-    name: 'Pick Random Winner from Names List',
-    description: 'An elegant random selection tool for names, decisions, raffles, and lists with customizable draw options.',
-    category: 'utility-tools',
-    icon: '🔀',
-    type: 'custom',
-    componentName: 'RandomNamePicker'
-  ,
-    seoTitle: "Free Pick Random Winner from Names List — Online Web Utility | InfinityKit",
-    seoDescription: "An elegant random selection tool for names, decisions, raffles, and lists with customizable draw options. Access our free, high-performance web tool for instant results.",
-    howToSteps: [
-          "Open the Pick Random Winner from Names List interface on your device.",
-          "Input the source content or configure the initial options.",
-          "Click the action button to process your data.",
-          "Copy the compiled outcome to your clipboard or download it."
-    ],
-    keyFeatures: [
-          "Highly responsive web layout designed for maximum utility speed",
-          "Client-side data sandboxing ensures complete user privacy",
-          "Clean dashboard interface with copy-to-clipboard functionality",
-          "Completely free to use with unlimited calculations and exports"
-    ],
-    useCases: [
-          "Everyone",
-          "Students",
-          "Professionals",
-          "Office Workers"
-    ],
-    faq: [
-          {
-                "question": "Is the Pick Random Winner from Names List free to use?",
-                "answer": "Yes, the Pick Random Winner from Names List is completely free with unlimited access and no hidden charges."
-          },
-          {
-                "question": "Are my data or files secure on this platform?",
-                "answer": "Absolutely. All conversions and calculations occur locally within your browser sandbox. No data or files are sent to our servers, guaranteeing complete privacy."
-          },
-          {
-                "question": "Do I need to install any software?",
-                "answer": "No installations are required. The tool runs directly in any modern web browser on desktop, tablet, or mobile devices."
-          }
-    ]
-  },
-  {
     id: 'ambient-noise-player',
     name: 'Focus Ambient Noise Mixer (Rain, Forest)',
     description: 'Synthesize custom natural white noises and relaxing soundscapes client-side for maximum productivity.',

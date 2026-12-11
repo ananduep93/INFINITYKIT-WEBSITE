@@ -410,7 +410,7 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
       { name: "Optimize SVG vector", path: "/utility-tools/svg-optimizer" },
       { name: "Palindrome Checker", path: "/utility-tools/palindrome" },
       { name: "Pediatric & Adult Medicine Dose Calculator", path: "/utility-tools/drugdosage" },
-      { name: "Pick Random Winner from Names List", path: "/utility-tools/random-name-picker" },
+      { name: "Pick Random Winner from Names List", path: "/utility-tools/randomnamepicker" },
       { name: "Pick Random Winners", path: "/utility-tools/randomnamepicker" },
       { name: "Pomodoro Study Timer", path: "/utility-tools/timer" },
       { name: "Printable Balance Statements", path: "/utility-tools/dailymonthlyreport" },
