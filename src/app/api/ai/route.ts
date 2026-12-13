@@ -101,7 +101,13 @@ async function queryGeminiRest(key: string, system: string, prompt: string): Pro
   return text;
 }
 
-// Pollinations free fallback
+// Pollinations free fallback.
+// The Classic API (text.pollinations.ai) only serves its free models; the old
+// 'openai-large' id was retired and now returns 404. 'openai' is the long-lived
+// alias for the current free model. Check https://text.pollinations.ai/models
+// if this starts failing again.
+const POLLINATIONS_MODEL = 'openai';
+
 async function queryPollinations(system: string, prompt: string): Promise<string> {
   const resp = await fetch('https://text.pollinations.ai/', {
     method: 'POST',
@@ -111,7 +117,7 @@ async function queryPollinations(system: string, prompt: string): Promise<string
         { role: 'system', content: system },
         { role: 'user', content: prompt }
       ],
-      model: 'openai-large',
+      model: POLLINATIONS_MODEL,
       seed: Math.floor(Math.random() * 1000000)
     })
   });
