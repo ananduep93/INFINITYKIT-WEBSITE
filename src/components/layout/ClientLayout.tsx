@@ -470,27 +470,26 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
           {/* Logo Brand Header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: sidebarExpanded ? 'space-between' : 'center', marginBottom: '30px', padding: '0 8px' }}>
             <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div style={{
-                background: 'var(--primary-gradient)',
-                padding: '6px',
-                borderRadius: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 12px rgba(0, 161, 155, 0.2)'
-              }}>
-                <Zap size={16} color="white" fill="white" />
-              </div>
-              {sidebarExpanded && (
-                <span style={{
-                  fontFamily: "'Outfit', sans-serif",
-                  fontSize: '1.15rem',
-                  fontWeight: 900,
-                  color: 'var(--text-color)',
-                  letterSpacing: '-0.5px'
-                }}>
-                  INFINITYKIT
-                </span>
+              {sidebarExpanded ? (
+                <img
+                  src="/logo.png"
+                  alt="INFINITYKIT"
+                  height={24}
+                  style={{
+                    height: '24px',
+                    width: 'auto',
+                    display: 'block',
+                    filter: theme === 'dark' ? 'invert(1)' : 'none'
+                  }}
+                />
+              ) : (
+                <img
+                  src="/icon-192.png"
+                  alt="INFINITYKIT"
+                  width={36}
+                  height={36}
+                  style={{ width: '36px', height: '36px', borderRadius: '8px', display: 'block' }}
+                />
               )}
             </Link>
 
